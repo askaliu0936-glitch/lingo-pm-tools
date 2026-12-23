@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>青森林果大書(Lingo)｜小白 PM 硬體課免費互動工具箱</title>
+<style>
+  :root {
+    --bg: #070D14; --panel: #0F1724; --border: rgba(148,163,184,0.18);
+    --green: #10B981; --cyan: #38BDF8; --amber: #F59E0B; --gold: #FACC15;
+    --text: #F8FAFC; --muted: #94A3B8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(16,185,129,0.14), transparent 42%),
+      radial-gradient(circle at 88% 12%, rgba(56,189,248,0.12), transparent 42%),
+      linear-gradient(rgba(56,189,248,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.035) 1px, transparent 1px),
+      var(--bg);
+    background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    color: var(--text); padding: 28px 20px 56px; line-height: 1.6;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+  .hero {
+    background: linear-gradient(135deg, rgba(15,23,36,0.96), rgba(11,22,36,0.92));
+    border: 1.5px solid rgba(250,204,21,0.45); border-radius: 22px; padding: 30px 32px;
+    margin-bottom: 26px; box-shadow: 0 22px 48px rgba(0,0,0,0.52);
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, #FACC15, #EAB308); color: #070D14;
+    font-weight: 900; font-size: 13px; padding: 5px 14px; border-radius: 999px; margin-bottom: 12px;
+  }
+  h1 { font-size: 30px; font-weight: 900; margin-bottom: 8px; }
+  h1 span { color: var(--green); }
+  .lead { color: var(--muted); font-size: 15px; max-width: 780px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
+  .card {
+    background: var(--panel); border: 1.5px solid var(--border); border-radius: 18px;
+    padding: 22px 24px; display: flex; flex-direction: column; justify-content: space-between;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    text-decoration: none; color: inherit;
+  }
+  .card:hover {
+    transform: translateY(-4px); border-color: var(--green);
+    box-shadow: 0 18px 36px rgba(16,185,129,0.16);
+  }
+  .card.feat { border-color: rgba(16,185,129,0.65); background: linear-gradient(180deg, rgba(16,185,129,0.08), var(--panel)); }
+  .ep-tag {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800;
+    padding: 4px 11px; border-radius: 999px; margin-bottom: 12px; width: fit-content;
+  }
+  .t-green { background: rgba(16,185,129,0.16); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.45); }
+  .t-amber { background: rgba(245,158,11,0.16); color: #FDE68A; border: 1px solid rgba(245,158,11,0.45); }
+  .t-cyan  { background: rgba(56,189,248,0.16); color: #BAE6FD; border: 1px solid rgba(56,189,248,0.45); }
+  .t-muted { background: rgba(148,163,184,0.14); color: #CBD5E1; border: 1px solid rgba(148,163,184,0.3); }
+
+  .card h2 { font-size: 19px; font-weight: 900; margin-bottom: 8px; line-height: 1.35; }
+  .card p { font-size: 13.5px; color: var(--muted); margin-bottom: 16px; }
+  .cta {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(135deg, #10B981, #059669); color: #04130D;
+    font-weight: 900; font-size: 14px; padding: 10px 16px; border-radius: 10px;
+  }
+  .cta.sec { background: rgba(56,189,248,0.16); color: #BAE6FD; border: 1px solid rgba(56,189,248,0.4); }
+  .cta.dis { background: rgba(148,163,184,0.12); color: var(--muted); cursor: default; }
+
+  .footer {
+    text-align: center; color: var(--muted); font-size: 13px; margin-top: 34px;
+    padding-top: 20px; border-top: 1px solid rgba(148,163,184,0.14);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="brand">● 青森林果大書 (Lingo)｜小白 PM 硬體課</div>
+    <h1>工業電腦與實體 AI <span>免費互動工具箱</span></h1>
+    <p class="lead">完全免費、免註冊、免安裝——所有計算皆在你的手機與電腦瀏覽器本地即時完成！開會前拉動滑桿，一秒算清工控資安、硬即時抖動、人形機器人算力續航與 Holoscan 無人載具避障距離。</p>
+  </div>
+
+  <div class="grid">
+    <a class="card feat" href="ep15.html">
+      <div>
+        <span class="ep-tag t-green">🔥 最新上架 · EP15 無人載具</span>
+        <h2>NVIDIA Holoscan 零拷貝延遲與避障距離模擬器</h2>
+        <p>自選海陸空載具（UAV/UGV/USV）、巡航時速、光達/雷達掛載與 Orin/IGX/Thor 平台，即時算清傳統 4 次拷貝 vs GPUDirect RDMA 多搶回幾公尺生死避障距離，自動揪出 4 大硬體地雷！</p>
+      </div>
+      <div class="cta">🚀 立即開啟 EP15 模擬器 ➔</div>
+    </a>
+
+    <a class="card" href="ep14.html">
+      <div>
+        <span class="ep-tag t-amber">🤖 EP14 實體 AI 人形機器人</span>
+        <h2>Jetson Thor vs 工控獨顯 MXM 算力・記憶體・續航模擬器</h2>
+        <p>輸入 VLA 模型參數量（7B/14B）、立體相機路數與電池度數，一秒算出 16GB 顯存會不會秒爆、130W vs 250W 真實續航差距與一鍵規格建議書！</p>
+      </div>
+      <div class="cta sec">⚡ 開啟 EP14 模擬器 ➔</div>
+    </a>
+
+    <a class="card" href="ep13.html">
+      <div>
+        <span class="ep-tag t-cyan">⏱️ EP13 硬即時控制 Real-Time</span>
+        <h2>硬即時抖動模擬 &amp; UEFI BIOS 四刀排雷檢核表</h2>
+        <p>視覺化體驗 Linux 通用核心 SMI 中斷飆破 420µs vs PREEMPT_RT + EtherCAT/TSN 硬即時穩定曲線，附開機前必勾 BIOS 檢查表。</p>
+      </div>
+      <div class="cta sec">⚡ 開啟 EP13 模擬器 ➔</div>
+    </a>
+
+    <a class="card" href="ep12.html">
+      <div>
+        <span class="ep-tag t-amber">🛡️ EP12 工控資安防線</span>
+        <h2>dTPM 2.0 × 歐盟 CRA / IEC 62443 60 秒自評頁</h2>
+        <p>60 秒快速體檢自家工業電腦設備是否具備獨立 dTPM 2.0、Secure Boot 與合規防線，避免 43 秒 SPI 破鎖風險。</p>
+      </div>
+      <div class="cta sec">⚡ 開啟 EP12 自評工具 ➔</div>
+    </a>
+
+    <div class="card" style="opacity:0.76;">
+      <div>
+        <span class="ep-tag t-muted">❄️ 下集籌備中 · EP16</span>
+        <h2>AI 算力散熱極限：直接液冷（D2C）× 浸沒式散熱試算器</h2>
+        <p>敬請期待！將於 EP16 上線時同步免費更新進本工具箱。</p>
+      </div>
+      <div class="cta dis">⏳ 即將於 EP16 免費解鎖</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    © 2026 青森林果大書 (Lingo)｜小白 PM 硬體課 · 歡迎將本頁加入書籤，每集新工具將持續免費更新！
+  </div>
+</div>
+</body>
+</html>

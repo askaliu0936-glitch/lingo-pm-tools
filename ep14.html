@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EP14 實體 AI 算力・記憶體・續航選型模擬器｜青森林果大書(Lingo)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background: #090D16; color: #F1F5F9; min-height: 100vh; padding: 24px 16px 48px;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(34,197,94,0.12), transparent 42%),
+        radial-gradient(circle at 85% 18%, rgba(245,158,11,0.12), transparent 42%),
+        linear-gradient(rgba(56,189,248,0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56,189,248,0.045) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .top {
+      background: rgba(15,23,42,0.92); border: 1.5px solid rgba(56,189,248,0.35);
+      border-radius: 18px; padding: 22px 26px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg,#FACC15,#EAB308); color: #090D16; font-weight: 900; font-size: 13px; padding: 5px 14px; border-radius: 9px; }
+    .top h1 { font-size: 24px; font-weight: 900; color: #FFFFFF; margin-top: 8px; }
+    .top p { font-size: 13.5px; color: #94A3B8; margin-top: 5px; }
+    .layout { display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 18px; }
+    .panel { background: rgba(15,23,42,0.92); border: 1.5px solid rgba(148,163,184,0.22); border-radius: 16px; padding: 20px 22px; }
+    .panel h2 { font-size: 16px; font-weight: 900; color: #FACC15; margin-bottom: 14px; }
+    .ctrl { margin-bottom: 16px; }
+    .ctrl label { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 800; color: #E2E8F0; margin-bottom: 6px; }
+    .ctrl label span { color: #38BDF8; font-family: Consolas, monospace; }
+    input[type="range"] { width: 100%; accent-color: #22C55E; cursor: pointer; }
+    .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .chk {
+      display: flex; align-items: center; gap: 8px; background: #0D1321;
+      border: 1.5px solid rgba(148,163,184,0.25); border-radius: 10px; padding: 10px 12px; cursor: pointer; font-size: 13px; font-weight: 700;
+    }
+    .chk input { accent-color: #F59E0B; width: 16px; height: 16px; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .card {
+      background: #0D1321; border-radius: 14px; padding: 16px; border: 2px solid rgba(148,163,184,0.24);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .card.thor { border-color: #22C55E; }
+    .card.mxm  { border-color: #F59E0B; }
+    .card .hdr { display: flex; justify-content: space-between; align-items: center; }
+    .card .hdr h3 { font-size: 16px; font-weight: 900; }
+    .card.thor .hdr h3 { color: #4ADE80; }
+    .card.mxm  .hdr h3 { color: #FCD34D; }
+    .tag { font-size: 11px; font-weight: 900; padding: 3px 9px; border-radius: 999px; }
+    .tag.ok { background: rgba(34,197,94,0.2); color: #86EFAC; border: 1px solid #22C55E; }
+    .tag.warn { background: rgba(245,158,11,0.2); color: #FDE68A; border: 1px solid #F59E0B; }
+    .tag.bad { background: rgba(239,68,68,0.22); color: #FCA5A5; border: 1px solid #EF4444; }
+    .bar-wrap { background: #161F33; height: 12px; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .bar { height: 100%; border-radius: 999px; transition: width 0.25s; }
+    .metric { font-size: 12.5px; color: #CBD5E1; }
+    .metric strong { font-family: Consolas, monospace; font-size: 15px; color: #FFFFFF; }
+    .verdict {
+      margin-top: 14px; background: rgba(34,197,94,0.12); border: 2px solid #22C55E; border-radius: 14px; padding: 16px 18px;
+    }
+    .verdict.amber { background: rgba(245,158,11,0.14); border-color: #F59E0B; }
+    .verdict h3 { font-size: 17px; font-weight: 900; color: #FFFFFF; }
+    .verdict p { font-size: 13.5px; color: #E2E8F0; margin-top: 6px; line-height: 1.55; }
+    .copy-box {
+      margin-top: 14px; background: #090D16; border: 1px solid rgba(148,163,184,0.28); border-radius: 12px;
+      padding: 12px 14px; font-family: Consolas, monospace; font-size: 12.5px; color: #7DD3FC; white-space: pre-wrap;
+    }
+    .btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    .btn {
+      background: linear-gradient(135deg,#FACC15,#EAB308); color: #090D16; border: none; border-radius: 10px;
+      padding: 10px 18px; font-size: 13.5px; font-weight: 900; cursor: pointer;
+    }
+    .btn.sec { background: #1E293B; color: #E2E8F0; border: 1px solid rgba(148,163,184,0.35); }
+    @media (max-width: 820px) { .layout, .compare { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <span class="brand">林果大叔 Lingo · 小白 PM 硬體課 EP14 免費工具</span>
+        <h1>實體 AI 算力・記憶體・電池續航選型模擬器</h1>
+        <p>拉動滑桿輸入專案條件，即時比對 NVIDIA Jetson AGX Thor（T5000）vs 抗震工控獨顯 MXM（RTX 5000 / Blackwell）誰會爆顯存、誰續航翻倍！</p>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="panel">
+        <h2>🎛️ 步驟 1｜輸入你的專案參數</h2>
+        <div class="ctrl">
+          <label>AI 模型規模（VLA / VLM 參數量）<span id="vModel">7B 參數 (約需 18 GB)</span></label>
+          <input id="sModel" type="range" min="1" max="4" step="1" value="3" />
+        </div>
+        <div class="ctrl">
+          <label>同步接入高畫質相機 / 光達路數<span id="vCam">6 路感測串流</span></label>
+          <input id="sCam" type="range" min="1" max="12" step="1" value="6" />
+        </div>
+        <div class="ctrl">
+          <label>供電型態 / 電池容量（0 = 插市電）<span id="vBat">2,000 Wh (2 度電)</span></label>
+          <input id="sBat" type="range" min="0" max="4000" step="250" value="2000" />
+        </div>
+        <div class="ctrl">
+          <label>硬體環境與軟體限制（可複選）</label>
+          <div class="chk-grid">
+            <label class="chk"><input type="checkbox" id="cWin" /> 綁定 Windows / x86 舊視覺軟體</label>
+            <label class="chk"><input type="checkbox" id="cShock" /> 50G 強震 / -40°C 寬溫 / EN50155</label>
+            <label class="chk"><input type="checkbox" id="cAoi" /> 8K 高速 AOI / 3D 醫療高頻寬渲染</label>
+            <label class="chk"><input type="checkbox" id="cDual" checked /> 需雙大腦並跑（慢思考 + 快反射）</label>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn sec" onclick="preset('humanoid')">🤖 人形機器人範例</button>
+          <button class="btn sec" onclick="preset('rail')">🚄 鐵道 AOI 巡檢範例</button>
+          <button class="btn sec" onclick="preset('amr')">📦 倉儲 AMR 範例</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>📊 步驟 2｜雙平台即時模擬診斷</h2>
+        <div class="compare">
+          <div class="card thor">
+            <div class="hdr"><h3>🟢 Jetson AGX Thor</h3><span id="tTag" class="tag ok">推薦首選</span></div>
+            <div class="metric">記憶體佔用（128 GB 統一記憶體）：<strong id="tMem">24 / 128 GB</strong></div>
+            <div class="bar-wrap"><div id="tMemBar" class="bar" style="width:18%;background:#22C55E;"></div></div>
+            <div class="metric">預估大腦整機功耗：<strong id="tW">95 W</strong></div>
+            <div class="metric">純運算可用續航（扣馬達 50% 電）：<strong id="tHrs">10.5 小時</strong></div>
+            <div class="metric">感測資料搬運：<strong style="color:#4ADE80;">Zero-Copy 零拷貝 (4×25GbE)</strong></div>
+            <div class="metric">雙核隔離：<strong style="color:#7DD3FC;">MIG 硬體一刀切支援 ✓</strong></div>
+          </div>
+
+          <div class="card mxm">
+            <div class="hdr"><h3>🟠 x86 + 工控 MXM</h3><span id="mTag" class="tag warn">注意顯存</span></div>
+            <div class="metric">獨立顯存佔用（24 GB GDDR6/7）：<strong id="mMem">24 / 24 GB</strong></div>
+            <div class="bar-wrap"><div id="mMemBar" class="bar" style="width:95%;background:#EF4444;"></div></div>
+            <div class="metric">預估整機功耗（x86 + MXM）：<strong id="mW">215 W</strong></div>
+            <div class="metric">純運算可用續航（扣馬達 50% 電）：<strong id="mHrs">4.6 小時</strong></div>
+            <div class="metric">顯存頻寬：<strong style="color:#FCD34D;">576–896 GB/s 超頻寬 + ECC</strong></div>
+            <div class="metric">環境耐受：<strong style="color:#86EFAC;">MIL-STD-810H 50G / -40°C~85°C</strong></div>
+          </div>
+        </div>
+
+        <div id="verdict" class="verdict">
+          <h3 id="vTitle">🏆 林果大叔拍板建議：首選 NVIDIA Jetson AGX Thor (T5000)</h3>
+          <p id="vDesc">計算中...</p>
+        </div>
+
+        <div id="repBox" class="copy-box"></div>
+        <div class="btn-row">
+          <button class="btn" onclick="copyReport()">📋 一鍵複製選型報告（貼到 EP14 留言區討論）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODELS = {
+      1: { name: "輕量 CNN / YOLO (<1B)", mem: 4, wT: 55, wM: 145 },
+      2: { name: "3B 邊緣 VLM 模型", mem: 10, wT: 75, wM: 175 },
+      3: { name: "7B 實體 AI VLA (如 GR00T)", mem: 18, wT: 95, wM: 205 },
+      4: { name: "14B 旗艦多模態 VLA 大腦", mem: 34, wT: 120, wM: 245 }
+    };
+
+    function calc() {
+      const m = MODELS[+document.getElementById("sModel").value];
+      const cams = +document.getElementById("sCam").value;
+      const bat = +document.getElementById("sBat").value;
+      const win = document.getElementById("cWin").checked;
+      const shock = document.getElementById("cShock").checked;
+      const aoi = document.getElementById("cAoi").checked;
+      const dual = document.getElementById("cDual").checked;
+
+      const camMem = Math.round(cams * 1.1);
+      const totalMem = m.mem + camMem + (dual ? 6 : 0);
+      const wT = Math.min(130, m.wT + cams * 2 + (dual ? 8 : 0));
+      const wM = Math.min(260, m.wM + cams * 3 + (aoi ? 15 : 0));
+
+      document.getElementById("vModel").textContent = `${m.name} (約需 ${totalMem} GB)`;
+      document.getElementById("vCam").textContent = `${cams} 路感測串流`;
+      document.getElementById("vBat").textContent = bat === 0 ? "插市電 / 車載充沛供電" : `${bat.toLocaleString()} Wh (${(bat/1000).toFixed(2)} 度電)`;
+
+      document.getElementById("tMem").textContent = `${totalMem} / 128 GB`;
+      document.getElementById("tMemBar").style.width = `${Math.min(100, (totalMem / 128) * 100).toFixed(0)}%`;
+      document.getElementById("tW").textContent = `${wT} W`;
+
+      const mxmCap = 24;
+      const mxmOom = totalMem > mxmCap;
+      const mxmWarn16 = totalMem > 16;
+      document.getElementById("mMem").textContent = `${totalMem} / ${mxmCap} GB` + (mxmOom ? " ⚠ 爆顯存！" : (mxmWarn16 ? " (16GB會爆)" : ""));
+      document.getElementById("mMemBar").style.width = `${Math.min(100, (totalMem / mxmCap) * 100).toFixed(0)}%`;
+      document.getElementById("mMemBar").style.background = mxmOom ? "#EF4444" : (mxmWarn16 ? "#F59E0B" : "#22C55E");
+      document.getElementById("mW").textContent = `${wM} W`;
+
+      // Effective runtime assuming 50% battery reserved for actuators/motors on mobile robots
+      const tHrs = bat === 0 ? "插市電不限" : `${((bat * 0.5) / wT).toFixed(1)} 小時（大腦端）`;
+      const mHrs = bat === 0 ? "插市電不限" : `${((bat * 0.5) / wM).toFixed(1)} 小時（大腦端）`;
+      document.getElementById("tHrs").textContent = tHrs;
+      document.getElementById("mHrs").textContent = mHrs;
+
+      let scoreThor = 50, scoreMxm = 50;
+      if (mxmOom) { scoreThor += 45; scoreMxm -= 40; }
+      else if (mxmWarn16) { scoreThor += 20; }
+      if (bat > 0) { scoreThor += 25; scoreMxm -= 15; }
+      if (dual) { scoreThor += 18; }
+      if (win) { scoreMxm += 50; scoreThor -= 35; }
+      if (shock) { scoreMxm += 32; }
+      if (aoi) { scoreMxm += 28; }
+
+      const vEl = document.getElementById("verdict");
+      const tTag = document.getElementById("tTag");
+      const mTag = document.getElementById("mTag");
+      let winner = "";
+      if (scoreThor >= scoreMxm) {
+        winner = "NVIDIA Jetson AGX Thor (T5000)";
+        vEl.className = "verdict";
+        tTag.className = "tag ok"; tTag.textContent = "🏆 本案首選";
+        mTag.className = mxmOom ? "tag bad" : "tag warn"; mTag.textContent = mxmOom ? "❌ 顯存爆表" : "次選 / 功耗偏高";
+        document.getElementById("vTitle").textContent = `🏆 林果大叔拍板：首選 ${winner}`;
+        document.getElementById("vDesc").textContent =
+          `你的需求共需約 ${totalMem} GB 記憶體且重視低功耗整合。Thor 的 128 GB 統一記憶體 Zero-Copy 與 ${wT}W 整機功耗可避免 PCIe 搬家延遲，續航更是 x86+MXM 的 ${(wM/wT).toFixed(1)} 倍！` +
+          (win ? " ⚠️ 注意：你勾選了 Windows/x86 舊軟體，改用 ARM Thor 需評估移植成本！" : "");
+      } else {
+        winner = "x86 工控機 + 抗震寬溫 MXM 獨顯";
+        vEl.className = "verdict amber";
+        mTag.className = "tag ok"; mTag.textContent = "🏆 本案首選";
+        tTag.className = win ? "tag bad" : "tag warn"; tTag.textContent = win ? "⚠ ARM 不相容" : "頻寬 / 寬溫受限";
+        document.getElementById("vTitle").textContent = `🏆 林果大叔拍板：首選 ${winner}`;
+        document.getElementById("vDesc").textContent =
+          `你的專案偏向高頻寬視覺、軍規抗震寬溫或既有的 Windows/x86 軟體生態！選擇螺絲鎖固 MXM 3.1 Type B（576–896 GB/s GDDR6/7 ECC + MIL-STD-810H）上線最快、最穩妥！` +
+          (mxmOom ? " ⚠️ 提醒：若需跑 14B VLA，建議選 24GB GDDR7 Blackwell MXM 或將模型量化至 FP4！" : "");
+      }
+
+      document.getElementById("repBox").textContent =
+        `【EP14 實體 AI 選型自測結果】\n` +
+        `• 模型與串流：${m.name} ＋ ${cams} 路相機（估算記憶體 ${totalMem} GB）\n` +
+        `• 供電：${bat === 0 ? "插市電" : bat + " Wh 電池"} ｜ Thor ${wT}W (${tHrs}) vs MXM ${wM}W (${mHrs})\n` +
+        `• 林果大叔模擬器拍板：${winner}！`;
+    }
+
+    function preset(kind) {
+      if (kind === "humanoid") {
+        sModel.value = 4; sCam.value = 8; sBat.value = 2000;
+        cWin.checked = false; cShock.checked = false; cAoi.checked = false; cDual.checked = true;
+      } else if (kind === "rail") {
+        sModel.value = 1; sCam.value = 8; sBat.value = 0;
+        cWin.checked = true; cShock.checked = true; cAoi.checked = true; cDual.checked = false;
+      } else {
+        sModel.value = 3; sCam.value = 4; sBat.value = 1500;
+        cWin.checked = false; cShock.checked = true; cAoi.checked = false; cDual.checked = true;
+      }
+      calc();
+    }
+
+    function copyReport() {
+      navigator.clipboard.writeText(document.getElementById("repBox").textContent);
+      alert("已複製選型報告！歡迎直接貼到 EP14 留言區跟林果大叔交流！");
+    }
+
+    ["sModel", "sCam", "sBat", "cWin", "cShock", "cAoi", "cDual"].forEach(id =>
+      document.getElementById(id).addEventListener("input", calc)
+    );
+    calc();
+  </script>
+</body>
+</html>

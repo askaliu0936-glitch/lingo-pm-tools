@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EP13 硬即時抖動模擬器＆BIOS 調校檢核表｜青森林果大書(Lingo)</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card: #111827;
+      --card2: #0f172a;
+      --border: #253047;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --amber: #eab308;
+      --cyan: #38bdf8;
+      --purple: #8b5cf6;
+      --green: #22c55e;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 20px 14px 48px;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .brand { background: var(--amber); color: #0b101b; font-weight: 900; font-size: 13px; padding: 5px 14px; border-radius: 8px; }
+    .pill { background: var(--card); border: 1px solid var(--border); color: var(--muted); font-size: 12px; padding: 5px 14px; border-radius: 999px; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; margin-bottom: 16px; }
+    h1 { font-size: clamp(22px, 3.6vw, 28px); font-weight: 900; }
+    .sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
+    .scope-box {
+      background: #060911; border: 1.5px solid var(--border); border-radius: 14px;
+      padding: 16px; margin-bottom: 16px;
+    }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .m-card { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .m-lbl { font-size: 12px; color: var(--muted); }
+    .m-val { font-size: 24px; font-weight: 900; font-family: monospace; margin-top: 2px; }
+    canvas { width: 100%; height: 150px; display: block; border-radius: 8px; background: #04070d; border: 1px solid #1e293b; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .item {
+      display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      cursor: pointer; transition: border-color 0.15s;
+    }
+    .item:hover { border-color: var(--cyan); }
+    .item input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--green); cursor: pointer; }
+    .tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; margin-right: 6px; }
+    .t-pur { background: rgba(139,92,246,0.2); color: #c4b5fd; }
+    .t-cyn { background: rgba(56,189,248,0.2); color: #7dd3fc; }
+    .t-amb { background: rgba(234,179,8,0.2); color: #fde047; }
+    .t-grn { background: rgba(34,197,94,0.2); color: #86efac; }
+    .cmd-box {
+      margin-top: 16px; background: #060a14; border: 1px solid var(--cyan);
+      border-radius: 14px; padding: 16px;
+    }
+    pre { font-size: 12.5px; color: #7dd3fc; white-space: pre-wrap; font-family: monospace; margin-top: 8px; background: #0c1324; padding: 10px; border-radius: 8px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .btn { border: none; border-radius: 10px; padding: 10px 16px; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .btn-amb { background: var(--amber); color: #0b101b; }
+    .btn-ghost { background: #1e293b; color: #f8fafc; border: 1px solid #334155; }
+    footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 22px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">林果大叔 Lingo</div>
+      <div class="pill">EP13 免費工程工具 · 硬即時抖動模擬器 × BIOS 調校檢核表</div>
+    </div>
+
+    <section class="hero">
+      <h1>工控機硬即時（Hard Real-Time）微秒抖動即時模擬器</h1>
+      <p class="sub">免註冊、純瀏覽器本機運行！逐項勾選下方 <strong>BIOS 除抖動、核心隔離、EtherCAT 與 TSN</strong> 開關，即時觀察系統最大延遲（Max Jitter）如何從 <strong>450 µs 撞機紅區</strong> 一步步壓回 <strong>&lt; 1 µs 雷射直線</strong>！</p>
+    </section>
+
+    <section class="scope-box">
+      <div class="metrics">
+        <div class="m-card">
+          <div class="m-lbl">實測最大抖動（Max Jitter）</div>
+          <div id="m-jit" class="m-val" style="color:var(--red);">450.0 µs</div>
+        </div>
+        <div class="m-card">
+          <div class="m-lbl">3m/s 雷射切割偏位誤差</div>
+          <div id="m-err" class="m-val" style="color:var(--red);">1.350 mm</div>
+        </div>
+        <div class="m-card">
+          <div class="m-lbl">產線確定性等級</div>
+          <div id="m-stat" class="m-val" style="font-size:17px;color:var(--red);">🚨 高危撞機區</div>
+        </div>
+      </div>
+      <canvas id="scope" width="800" height="150"></canvas>
+    </section>
+
+    <div id="checks" class="grid"></div>
+
+    <section class="cmd-box">
+      <div style="font-size:13px;font-weight:800;color:var(--amber);">🛠️ 自動產生 Linux PREEMPT_RT GRUB 啟動參數 ＋ 留言回報範本</div>
+      <pre id="grub-out"></pre>
+      <div class="btn-row">
+        <button id="btn-all" class="btn btn-amb">⚡ 一鍵全部開啟（看 &lt; 1 µs 奇蹟）</button>
+        <button id="btn-clr" class="btn btn-ghost">↺ 全部關閉（看普通 i9 撞機紅峰）</button>
+        <button id="btn-copy" class="btn btn-ghost">📋 複製我的實測回報到 EP13 留言區</button>
+      </div>
+    </section>
+
+    <footer>《青森林果大書(Lingo)｜小白 PM 硬體課》EP13 免費伴隨工程頁 · 模擬數值參考 Intel TCC / Linux cyclictest / EtherCAT DC 實務範圍，實際值仍依主板與驅動實測為準。</footer>
+  </div>
+
+  <script>
+    const KNOBS = [
+      { id: "cstate", cls: "t-pur", grp: "第1步 BIOS", title: "關閉 CPU C-States / C1E 休眠 ＋ 關閉 Turbo Boost / SpeedStep", desc: "消除核心偷睡覺喚醒與升降頻漂移（可砍掉約 180 µs 抖動）", drop: 180 },
+      { id: "smi",    cls: "t-pur", grp: "第1步 BIOS", title: "關閉 Legacy USB 模擬與隱藏 SMI 系統管理中斷 ＋ 開啟 Intel TCC Mode", desc: "徹底根除每分鐘無預警凍結 CPU 的 420 µs 隱形毒針！", drop: 150 },
+      { id: "rt",     cls: "t-cyn", grp: "第2步 OS核", title: "切換 Linux PREEMPT_RT 即時核心（或 TwinCAT 雙核心）", desc: "讓高優先權控制執行緒隨時搶佔，不再被系統鎖死等待", drop: 65 },
+      { id: "pin",    cls: "t-cyn", grp: "第2步 OS核", title: "GRUB 核心隔離（isolcpus / nohz_full / idle=poll）＋ 關 irqbalance ＋ Intel CAT", desc: "切出專屬 VIP 核心與獨立 L3 快取車道，趕走所有周邊中斷", drop: 43 },
+      { id: "ecat",   cls: "t-amb", grp: "第3步 網路", title: "導入 EtherCAT「飛讀飛寫」＋ Distributed Clocks 硬體分散式時鐘", desc: "單一列車不停車掃描百軸，硬體級同步精度直逼 0.1–0.8 µs！", drop: 11.4 },
+      { id: "tsn",    cls: "t-grn", grp: "第4步 骨幹", title: "全鏈路部署 TSN（802.1AS + 802.1Qbv 時槽閘門）且嚴禁混入便宜非 TSN 交換器", desc: "確保跨產線 IT 影像大流量與 OT 控制封包共用骨幹仍零塞車", drop: 0.0 }
+    ];
+
+    const cEl = document.getElementById("checks");
+    cEl.innerHTML = KNOBS.map(k => `
+      <label class="item">
+        <input type="checkbox" data-id="${k.id}" />
+        <div>
+          <div><span class="tag ${k.cls}">${k.grp}</span><strong style="font-size:14px;">${k.title}</strong></div>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:3px;">${k.desc}</div>
+        </div>
+      </label>
+    `).join("");
+
+    const mJit = document.getElementById("m-jit");
+    const mErr = document.getElementById("m-err");
+    const mStat = document.getElementById("m-stat");
+    const grubOut = document.getElementById("grub-out");
+    const canvas = document.getElementById("scope");
+    const ctx = canvas.getContext("2d");
+
+    let curJitter = 450.0;
+    let phase = 0;
+
+    function recalc() {
+      const checked = {};
+      KNOBS.forEach(k => checked[k.id] = document.querySelector(`input[data-id="${k.id}"]`).checked);
+      let jit = 450.0;
+      KNOBS.forEach(k => { if (checked[k.id]) jit -= k.drop; });
+      if (jit < 0.6) jit = 0.6;
+      // If TSN checked without other optimizations, still cap nicely
+      if (checked.ecat && checked.cstate && checked.smi && checked.rt && checked.pin) jit = checked.tsn ? 0.4 : 0.8;
+      curJitter = jit;
+
+      // Error at 3000 mm/s = 3 mm per 1000 us
+      const errMm = (jit / 1000.0) * 3.0;
+      mJit.textContent = jit < 1 ? `< 1.0 µs (${jit.toFixed(1)} µs)` : `${jit.toFixed(1)} µs`;
+      mErr.textContent = errMm < 0.01 ? `${(errMm * 1000).toFixed(1)} µm` : `${errMm.toFixed(3)} mm`;
+
+      let color = "var(--red)", st = "🚨 高危撞機區";
+      if (jit <= 1.0) { color = "var(--green)"; st = "🏆 奈秒／微秒戰神級"; }
+      else if (jit <= 15.0) { color = "var(--cyan)"; st = "✅ 硬即時合格（<15µs）"; }
+      else if (jit <= 120.0) { color = "var(--amber)"; st = "⚠️ 仍有隱藏中斷抖動"; }
+      mJit.style.color = color; mErr.style.color = color; mStat.style.color = color;
+      mStat.textContent = st;
+
+      const grubFlags = [
+        checked.pin ? "isolcpus=2,3 nohz_full=2,3 rcu_nocbs=2,3 irqaffinity=0 idle=poll" : "# (尚未開啟核心隔離)",
+        checked.cstate ? "intel_idle.max_cstate=0 processor.max_cstate=0 intel_pstate=disable clocksource=tsc" : "# (尚未關閉 C-State 省電)"
+      ].join(" ");
+      grubOut.textContent = `GRUB_CMDLINE_LINUX="${grubFlags}"\n\n💬 留言回報：⚡ EP13 實測模擬！我勾選調校後最大抖動從 450µs 降到 ${jit.toFixed(1)}µs（${st}）！`;
+    }
+
+    function drawScope() {
+      const w = canvas.width, h = canvas.height;
+      ctx.fillStyle = "#04070d";
+      ctx.fillRect(0, 0, w, h);
+      // Grid
+      ctx.strokeStyle = "rgba(56,189,248,0.12)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      // Danger threshold line
+      ctx.strokeStyle = "rgba(248,113,113,0.45)";
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(0, 42); ctx.lineTo(w, 42); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Signal trace
+      const col = curJitter <= 1.5 ? "#22c55e" : (curJitter <= 20 ? "#38bdf8" : (curJitter <= 140 ? "#eab308" : "#f87171"));
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      const baseY = h - 24;
+      for (let x = 0; x < w; x += 4) {
+        const t = (x + phase * 6) * 0.045;
+        let spike = Math.sin(t) * 0.5 + 0.5;
+        // Occasional tall SMI spike if jitter > 150
+        const bigSpike = (curJitter > 140 && ((x + Math.floor(phase * 3)) % 190 < 12)) ? 1.0 : 0.0;
+        const amp = Math.min(108, (curJitter / 450.0) * 95 * (0.25 + 0.75 * spike) + bigSpike * 32);
+        const y = baseY - (curJitter <= 1.2 ? (Math.sin(t * 2) * 1.4 + 2) : amp);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      phase += 1;
+      requestAnimationFrame(drawScope);
+    }
+
+    document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener("change", recalc));
+    document.getElementById("btn-all").addEventListener("click", () => {
+      document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = true); recalc();
+    });
+    document.getElementById("btn-clr").addEventListener("click", () => {
+      document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false); recalc();
+    });
+    document.getElementById("btn-copy").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-copy");
+      const msg = grubOut.textContent.split("💬 留言回報：")[1] || grubOut.textContent;
+      try {
+        await navigator.clipboard.writeText(msg);
+        btn.textContent = "✅ 已複製！快貼到 EP13 留言區";
+        setTimeout(() => { btn.textContent = "📋 複製我的實測回報到 EP13 留言區"; }, 2200);
+      } catch (e) { btn.textContent = "請選取上方文字複製"; }
+    });
+    recalc();
+    drawScope();
+  </script>
+</body>
+</html>

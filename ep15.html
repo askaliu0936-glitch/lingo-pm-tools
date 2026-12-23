@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EP15 免費工具｜無人載具 Holoscan 零拷貝延遲與避障距離模擬器</title>
+<style>
+  :root {
+    --bg: #070D14; --panel: #0F1724; --panel2: #131F31; --border: rgba(148,163,184,0.18);
+    --green: #10B981; --orange: #F97316; --cyan: #38BDF8; --red: #EF4444; --amber: #F59E0B;
+    --text: #F8FAFC; --muted: #94A3B8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(16,185,129,0.13), transparent 42%),
+      radial-gradient(circle at 88% 12%, rgba(56,189,248,0.11), transparent 42%),
+      linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px),
+      var(--bg);
+    background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    color: var(--text); padding: 22px; line-height: 1.55;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .hero {
+    background: linear-gradient(135deg, rgba(15,23,36,0.96), rgba(11,22,36,0.92));
+    border: 1px solid rgba(16,185,129,0.42); border-radius: 18px; padding: 22px 26px;
+    margin-bottom: 18px; box-shadow: 0 18px 42px rgba(0,0,0,0.48);
+  }
+  .brand { display: inline-flex; align-items: center; gap: 8px; background: #FACC15; color: #070D14; font-weight: 900; font-size: 12.5px; padding: 4px 12px; border-radius: 999px; margin-bottom: 10px; }
+  h1 { font-size: 25px; font-weight: 800; margin-bottom: 5px; }
+  h1 .g { color: var(--green); }
+  h1 .c { color: var(--cyan); }
+  .sub { font-size: 13.5px; color: var(--muted); }
+
+  .layout { display: grid; grid-template-columns: 400px 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px 20px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 16px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #CBD5E1; margin-bottom: 6px; }
+  .field label span.val { color: var(--cyan); font-family: Consolas, monospace; }
+  select, input[type="range"] { width: 100%; }
+  select {
+    background: var(--panel2); color: var(--text); border: 1px solid rgba(148,163,184,0.28);
+    border-radius: 10px; padding: 10px 12px; font-size: 13.5px; font-family: inherit;
+  }
+  input[type="range"] { accent-color: var(--green); cursor: pointer; }
+
+  .chk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chk {
+    display: flex; align-items: center; gap: 8px; background: var(--panel2);
+    border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; cursor: pointer; font-size: 12.5px;
+  }
+  .chk input { accent-color: var(--green); }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 640px) { .kpi-row { grid-template-columns: 1fr; } }
+  .kpi {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+  }
+  .kpi .k { font-size: 12px; color: var(--muted); }
+  .kpi .v { font-size: 24px; font-weight: 900; margin: 2px 0; font-family: Consolas, "Noto Sans TC", monospace; }
+  .kpi .v.g { color: var(--green); }
+  .kpi .v.o { color: var(--orange); }
+  .kpi .v.c { color: var(--cyan); }
+  .kpi .v.r { color: var(--red); }
+  .kpi .s { font-size: 11.5px; color: var(--muted); }
+
+  .ruler-box {
+    background: #0A111C; border: 1px solid rgba(56,189,248,0.28); border-radius: 14px;
+    padding: 16px 18px; margin-bottom: 16px;
+  }
+  .bar-row { margin-bottom: 14px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-hdr { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .track { height: 28px; background: rgba(255,255,255,0.06); border-radius: 8px; overflow: hidden; position: relative; }
+  .fill { height: 100%; border-radius: 8px; transition: width 0.28s ease; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; font-size: 12.5px; font-weight: 800; color: #051014; white-space: nowrap; }
+  .fill.old { background: linear-gradient(90deg, #EA580C, #F97316); color: #FFF; }
+  .fill.holo { background: linear-gradient(90deg, #059669, #10B981); color: #04130D; }
+
+  .alerts { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .alert { padding: 12px 14px; border-radius: 12px; font-size: 13px; border-left: 4px solid; }
+  .alert.ok { background: rgba(16,185,129,0.12); border-color: var(--green); color: #A7F3D0; }
+  .alert.warn { background: rgba(245,158,11,0.13); border-color: var(--amber); color: #FDE68A; }
+  .alert.err { background: rgba(239,68,68,0.15); border-color: var(--red); color: #FECACA; }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn {
+    background: linear-gradient(135deg, #10B981, #059669); color: #04130D; font-weight: 800;
+    border: none; padding: 10px 16px; border-radius: 10px; cursor: pointer; font-size: 13.5px;
+  }
+  .btn.sec { background: var(--panel2); color: #E2E8F0; border: 1px solid var(--border); }
+  .btn:hover { filter: brightness(1.08); }
+  .footer-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="brand">● 林果大叔 Lingo｜小白 PM 硬體課 EP15 免費工具</div>
+    <h1>無人載具 <span class="g">NVIDIA Holoscan</span> 零拷貝延遲與<span class="c">避障距離</span>模擬器</h1>
+    <p class="sub">免安裝、零伺服器本地計算：調整載具類型、時速、感測器掛載與硬體平台，一秒算清傳統 Linux 4 次拷貝 vs Holoscan GPUDirect RDMA 差了幾公尺生死避障距離，並自動揪出 4 大硬體地雷！</p>
+  </div>
+
+  <div class="layout">
+    <!-- LEFT CONTROLS -->
+    <div class="card">
+      <h2>🎛️ 參數設定面板</h2>
+
+      <div class="field">
+        <label>1. 無人載具類型（SWaP-C 門檻檢查）</label>
+        <select id="vehicle" onchange="calc()">
+          <option value="uav_heavy" selected>🚁 重載工業級 UAV 無人機（15–25kg+）</option>
+          <option value="ugv">🚜 礦區 / 智慧工廠 UGV 無人地面車</option>
+          <option value="usv">🚤 海上 USV 無人艇（海事雷達＋聲納）</option>
+          <option value="uav_light">🪶 輕量消費摺疊 UAV（≤2kg 小機）</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>2. 巡航速度 <span class="val" id="spdVal">30 m/s (108 km/h)</span></label>
+        <input type="range" id="speed" min="3" max="40" value="30" step="1" oninput="calc()">
+      </div>
+
+      <div class="field">
+        <label>3. 掛載感測器陣列（頻寬與融合負載）</label>
+        <div class="chk-grid">
+          <label class="chk"><input type="checkbox" id="s_cam" checked onchange="calc()"> 4K 雙目立體相機 (6 Gbps)</label>
+          <label class="chk"><input type="checkbox" id="s_lidar" checked onchange="calc()"> 3D 數位光達 (2.4 Gbps)</label>
+          <label class="chk"><input type="checkbox" id="s_radar" checked onchange="calc()"> TI mmWave 雷達 (3.2 Gbps)</label>
+          <label class="chk"><input type="checkbox" id="s_ir" onchange="calc()"> 熱像儀 / 多波束聲納 (1.8 Gbps)</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>4. 主機運算平台（RDMA 硬體能力）</label>
+        <select id="platform" onchange="calc()">
+          <option value="thor" selected>⚡ Jetson AGX Thor / IGX Thor（原生 4×25GbE CoE / CX7）</option>
+          <option value="igx_orin">🛡️ NVIDIA IGX Orin（內建 ConnectX-7 雙百 G）</option>
+          <option value="orin_cx">🔧 Jetson AGX Orin + 外插 PCIe ConnectX 網卡</option>
+          <option value="orin_stock">⚠️ 標準版 Jetson AGX Orin DevKit（無 ConnectX）</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>5. 影像前處理 ISP 放置位置</label>
+        <select id="isp" onchange="calc()">
+          <option value="gpu" selected>✅ GPU CUDA-ISP / FPGA 橋接預處理（全程顯存零拷貝）</option>
+          <option value="cpu">⚠️ 拉回 CPU Software ISP（破壞零拷貝優勢）</option>
+        </select>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" onclick="copyReport(this)">📋 一鍵複製 PM 規格評估報告</button>
+        <button class="btn sec" onclick="loadPreset('quiz2')">🎯 套用 EP15 找碴題 #2</button>
+        <button class="btn sec" onclick="loadPreset('quiz1')">💣 重現找碴題 #1 地雷</button>
+      </div>
+    </div>
+
+    <!-- RIGHT DASHBOARD -->
+    <div>
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="k">多搶回的避障煞車距離</div>
+          <div class="v g" id="kDist">+3.00 m</div>
+          <div class="s" id="kDistSub">傳統 3.60 m vs Holoscan 0.60 m</div>
+        </div>
+        <div class="kpi">
+          <div class="k">主機 CPU 搬運佔用率</div>
+          <div class="v c" id="kCpu">&lt; 1%</div>
+          <div class="s" id="kCpuSub">GPUDirect RDMA 繞過核心</div>
+        </div>
+        <div class="kpi">
+          <div class="k">總感測資料頻寬</div>
+          <div class="v o" id="kBw">11.6 Gbps</div>
+          <div class="s" id="kBwSub">建議單條 25GbE / 雙 10GbE SFP+</div>
+        </div>
+      </div>
+
+      <div class="ruler-box">
+        <h2 style="font-size:15px;margin-bottom:12px;">📏 生死避障距離視覺測距尺（以目前速度計算「感測到動作」盲飛距離）</h2>
+        <div class="bar-row">
+          <div class="bar-hdr">
+            <span style="color:#FDBA74;">❌ 傳統 Linux / USB / GMSL 4 次拷貝管線</span>
+            <span id="oldTxt" style="color:#F97316;">120 ms · 盲飛 3.60 公尺</span>
+          </div>
+          <div class="track"><div class="fill old" id="oldBar" style="width:85%;">3.60 m</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-hdr">
+            <span style="color:#6EE7B7;">✅ 目前所選 Holoscan 架構方案</span>
+            <span id="holoTxt" style="color:#10B981;">20 ms · 盲飛 0.60 公尺</span>
+          </div>
+          <div class="track"><div class="fill holo" id="holoBar" style="width:15%;">0.60 m</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🩺 PM 硬體地雷自動診斷報告（四大生死紅線）</h2>
+        <div class="alerts" id="alerts"></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="footer-note">《青森林果大書(Lingo)｜小白 PM 硬體課》EP15 專屬互動工具 · 數據基準依據 2025–2026 NVIDIA Holoscan Sensor Bridge 與 Jetson/IGX 實測文獻整理（僅供架構規劃估算）。</p>
+</div>
+
+<script>
+  let lastSummary = "";
+  function loadPreset(type) {
+    if (type === 'quiz2') {
+      document.getElementById('vehicle').value = 'uav_heavy';
+      document.getElementById('speed').value = 30;
+      document.getElementById('s_cam').checked = true;
+      document.getElementById('s_lidar').checked = true;
+      document.getElementById('s_radar').checked = true;
+      document.getElementById('s_ir').checked = false;
+      document.getElementById('platform').value = 'thor';
+      document.getElementById('isp').value = 'gpu';
+    } else {
+      document.getElementById('vehicle').value = 'uav_heavy';
+      document.getElementById('speed').value = 20;
+      document.getElementById('s_cam').checked = true;
+      document.getElementById('s_lidar').checked = true;
+      document.getElementById('s_radar').checked = true;
+      document.getElementById('s_ir').checked = false;
+      document.getElementById('platform').value = 'orin_stock';
+      document.getElementById('isp').value = 'gpu';
+    }
+    calc();
+  }
+
+  function calc() {
+    const veh = document.getElementById('vehicle').value;
+    const spd = Number(document.getElementById('speed').value);
+    const kmh = Math.round(spd * 3.6);
+    document.getElementById('spdVal').textContent = `${spd} m/s (${kmh} km/h)`;
+
+    let bw = 0, sensors = 0;
+    if (document.getElementById('s_cam').checked) { bw += 6.0; sensors++; }
+    if (document.getElementById('s_lidar').checked) { bw += 2.4; sensors++; }
+    if (document.getElementById('s_radar').checked) { bw += 3.2; sensors++; }
+    if (document.getElementById('s_ir').checked) { bw += 1.8; sensors++; }
+    if (sensors === 0) { bw = 1.5; sensors = 1; }
+
+    const plat = document.getElementById('platform').value;
+    const isp = document.getElementById('isp').value;
+
+    // Traditional pipeline latency (ms)
+    const oldMs = Math.round(68 + bw * 4.5);
+    // Selected Holoscan latency (ms)
+    let holoMs = 18 + Math.round(bw * 0.2);
+    let cpuStr = "< 1%";
+    let cpuClass = "c";
+    let hasRdma = true;
+
+    if (plat === 'orin_stock') {
+      hasRdma = false;
+      holoMs += 42;
+      cpuStr = "~38–45%";
+      cpuClass = "r";
+    } else if (plat === 'orin_cx') {
+      holoMs += 4;
+    } else if (plat === 'igx_orin') {
+      holoMs += 2;
+    }
+
+    if (isp === 'cpu') {
+      holoMs += 34;
+      if (hasRdma) { cpuStr = "~28–35%"; cpuClass = "o"; }
+      else { cpuStr = "~65–75%"; cpuClass = "r"; }
+    }
+
+    const oldDist = spd * (oldMs / 1000);
+    const holoDist = spd * (holoMs / 1000);
+    const saved = Math.max(0, oldDist - holoDist);
+
+    const kDist = document.getElementById('kDist');
+    kDist.textContent = `+${saved.toFixed(2)} m`;
+    kDist.className = "v " + (saved >= 1.5 ? "g" : "o");
+    document.getElementById('kDistSub').textContent = `傳統 ${oldDist.toFixed(2)} m vs 目前方案 ${holoDist.toFixed(2)} m`;
+
+    const kCpu = document.getElementById('kCpu');
+    kCpu.textContent = cpuStr;
+    kCpu.className = "v " + cpuClass;
+    document.getElementById('kCpuSub').textContent = hasRdma && isp === 'gpu'
+      ? "GPUDirect RDMA 繞過 Linux 核心直衝 GPU"
+      : (!hasRdma ? "⚠️ 已退回 Linux Socket 軟體收包！" : "⚠️ CPU Software ISP 拖慢管線！");
+
+    document.getElementById('kBw').textContent = `${bw.toFixed(1)} Gbps`;
+    document.getElementById('kBwSub').textContent = bw > 10
+      ? "建議 25GbE SFP28 或雙 10GbE 聚合"
+      : "單條 10GbE SFP+ 工業鎖固線即可勝任";
+
+    document.getElementById('oldTxt').textContent = `${oldMs} ms · 盲飛 ${oldDist.toFixed(2)} 公尺`;
+    document.getElementById('holoTxt').textContent = `${holoMs} ms · 盲飛 ${holoDist.toFixed(2)} 公尺`;
+
+    const maxD = Math.max(oldDist, holoDist, 0.5);
+    document.getElementById('oldBar').style.width = `${Math.max(14, (oldDist / maxD) * 100)}%`;
+    document.getElementById('oldBar').textContent = `${oldDist.toFixed(2)} m`;
+    document.getElementById('holoBar').style.width = `${Math.max(14, (holoDist / maxD) * 100)}%`;
+    document.getElementById('holoBar').textContent = `${holoDist.toFixed(2)} m`;
+
+    const alerts = [];
+    if (veh === 'uav_light') {
+      alerts.push({ cls: 'err', txt: '🚨 紅線 1（SWaP-C 超載）：2kg 級消費摺疊機無法負擔 Sensor Bridge (100–250g, 12–18W) ＋ IGX/Thor 主機與散熱器重量！建議改用原生 MIPI 單板機（如 Orin Nano / NX）。' });
+    } else {
+      alerts.push({ cls: 'ok', txt: '✅ 紅線 1（SWaP-C 通過）：中大型工業無人載具可輕鬆承載 FPGA Sensor Bridge 與主機功耗，單條鎖固乙太網線更能取代傳統厚重多股線束。' });
+    }
+
+    if (!hasRdma) {
+      alerts.push({ cls: 'err', txt: '🚨 紅線 2（假零拷貝地雷）：標準版 Jetson AGX Orin DevKit 無內建 ConnectX SmartNIC，系統會自動降級成 Linux Socket，CPU 飆到 40%+！請加裝 PCIe ConnectX 或改選 IGX / Thor。' });
+    } else {
+      alerts.push({ cls: 'ok', txt: '✅ 紅線 2（硬體 RDMA 就緒）：支援 GPUDirect RDMA / CoE，可達成 ~10µs Sensor-to-GPU 傳輸、~44µs 超低抖動與 IEEE 1588 PTP 次微秒多感測對齊。' });
+    }
+
+    if (isp === 'cpu') {
+      alerts.push({ cls: 'warn', txt: '⚠️ 紅線 3（ISP 位置錯誤）：將 Debayer 影像前處理放回 CPU，平白多耗約 34ms 延遲與大量記憶體頻寬！請改用 FPGA 預處理或 GPU CUDA-ISP。' });
+    } else {
+      alerts.push({ cls: 'ok', txt: '✅ 紅線 3（全顯存管線）：採用 GPU CUDA-ISP / FPGA 前處理，玻璃到玻璃（G2G）延遲壓至貼近感測器物理曝光極限，標準差抖動 <1ms。' });
+    }
+
+    alerts.push({ cls: 'ok', txt: '🛡️ 紅線 4（大小腦安全隔離提醒）：Holoscan + Isaac ROS 僅負責高速感知與 SLAM，飛控姿態與失效返航請務必獨立交由 PX4 / ArduPilot 透過 uXRCE-DDS 或硬即時匯流排執行！' });
+
+    document.getElementById('alerts').innerHTML = alerts.map(a => `<div class="alert ${a.cls}">${a.txt}</div>`).join('');
+
+    lastSummary = [
+      `【EP15 無人載具 Holoscan 架構試算報告】`,
+      `- 載具與速度：${document.getElementById('vehicle').selectedOptions[0].text} @ ${spd} m/s (${kmh} km/h)`,
+      `- 總感測頻寬：${bw.toFixed(1)} Gbps`,
+      `- 運算平台：${document.getElementById('platform').selectedOptions[0].text}`,
+      `- 延遲對比：傳統 ${oldMs} ms (${oldDist.toFixed(2)}m) vs 本方案 ${holoMs} ms (${holoDist.toFixed(2)}m) → 多搶回 +${saved.toFixed(2)} 公尺避障距離`,
+      `- CPU 搬運負載：${cpuStr}`,
+      `（由《青森林果大書(Lingo)｜小白 PM 硬體課》EP15 免費模擬器產生）`
+    ].join('\n');
+  }
+
+  function copyReport(btn) {
+    navigator.clipboard.writeText(lastSummary);
+    const old = btn.textContent;
+    btn.textContent = '✅ 已複製規格報告！';
+    setTimeout(() => btn.textContent = old, 2200);
+  }
+
+  calc();
+</script>
+</body>
+</html>

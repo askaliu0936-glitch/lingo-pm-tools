@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EP12 工控資安 60 秒自評互動工具｜青森林果大書(Lingo)</title>
+  <style>
+    :root {
+      --bg: #f6ead2;
+      --card: #fffdf7;
+      --ink: #1c262b;
+      --muted: #55616a;
+      --red: #9e0b0f;
+      --gold: #c98617;
+      --green: #166534;
+      --border: #dfd1b5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: radial-gradient(circle at 80% 10%, #fff8e8 0%, var(--bg) 60%, #ead7b3 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 20px 14px 48px;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .hero {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-top: 6px solid var(--red);
+      border-radius: 16px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 12px 30px rgba(28, 38, 43, 0.08);
+      margin-bottom: 18px;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--red);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: clamp(22px, 4vw, 30px); font-weight: 900; line-height: 1.25; }
+    .sub { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 20px rgba(28, 38, 43, 0.05);
+    }
+    .sec-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--red);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .q-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid #ece1ca;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .q-item:hover { background: #fbf5e7; border-color: var(--gold); }
+    .q-item input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--red); shrink: 0; cursor: pointer; }
+    .q-text strong { display: block; font-size: 14px; }
+    .q-text span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .score-box {
+      background: #1c262b;
+      color: #fdf6e9;
+      border-radius: 16px;
+      padding: 22px;
+      margin-top: 18px;
+      box-shadow: 0 14px 36px rgba(28, 38, 43, 0.22);
+    }
+    .score-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .score-num { font-size: 48px; font-weight: 900; color: #f6c453; line-height: 1; }
+    .score-grade { font-size: 18px; font-weight: 900; padding: 5px 14px; border-radius: 999px; }
+    .bar-bg { height: 10px; background: rgba(255,255,255,0.16); border-radius: 999px; overflow: hidden; margin: 14px 0; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #dc2626, #f59e0b, #22c55e); transition: width 0.25s ease; }
+    .prio-list { margin-top: 12px; padding-left: 18px; font-size: 13.5px; color: #e2e8f0; }
+    .prio-list li { margin-bottom: 5px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .btn {
+      border: none; border-radius: 10px; padding: 11px 18px;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+    .btn-gold { background: #f5b700; color: #1c262b; }
+    .btn-ghost { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+    .comment-out {
+      margin-top: 12px; background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 10px; padding: 12px; font-size: 13px; color: #fef3c7; white-space: pre-wrap;
+    }
+    footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 22px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="badge">青森林果大書(Lingo)｜小白 PM 硬體課 EP12 免費工具</div>
+      <h1>工控機資安防線 60 秒自評清單</h1>
+      <p class="sub">免註冊・免登入・純本機執行！依據 <strong>dTPM 2.0 × Secure Boot × 43 秒 SPI 防竊聽 × IEC 62443 / 2027 歐盟 CRA 大限</strong> 設計，勾選你目前專案或產線機台的現況，立刻算出合規等級與最優先補洞清單！</p>
+    </header>
+
+    <div id="quiz-root"></div>
+
+    <section class="score-box">
+      <div class="score-top">
+        <div>
+          <div style="font-size:13px;color:#cbd5e1;">目前工控資安防禦總分</div>
+          <div class="score-num"><span id="sc-num">0</span> <span style="font-size:18px;color:#94a3b8;">/ 100</span></div>
+        </div>
+        <div id="sc-grade" class="score-grade">計算中</div>
+      </div>
+      <div class="bar-bg"><div id="sc-bar" class="bar-fill" style="width:0%"></div></div>
+      <div id="sc-summary" style="font-size:14px;color:#f8fafc;"></div>
+      <ul id="sc-prios" class="prio-list"></ul>
+
+      <div class="cta-row">
+        <button id="btn-copy" class="btn btn-gold">📋 複製我的分數回 YouTube 留言區討論</button>
+        <button id="btn-reset" class="btn btn-ghost">↺ 重設選項</button>
+      </div>
+      <div id="comment-box" class="comment-out"></div>
+    </section>
+
+    <footer>
+      《青森林果大書(Lingo)｜小白 PM 硬體課》EP12 免費伴隨工具 ・ 僅供硬體規格自評與教學交流使用，正式歐盟 CRA / IEC 62443 認證請洽合格第三方驗證機構。
+    </footer>
+  </div>
+
+  <script>
+    const SECTIONS = [
+      {
+        title: "防線 ① 獨立硬體金庫（dTPM 2.0 vs fTPM）",
+        items: [
+          { id: "q1", pts: 15, label: "主機板焊死獨立硬體 dTPM 2.0 晶片（如 Infineon SLB 9672，具 EAL4+ / FIPS 140-3）", hint: "若僅用 CPU 內建 fTPM，面對 SL3 標案或獨立韌體生命週期管理容易受限。", fix: "下一版 BOM 改指定獨立焊死 dTPM 2.0 晶片，避免業務以 fTPM 替代。" },
+          { id: "q2", pts: 10, label: "已啟用全碟硬體加密（如 BitLocker / LUKS 綁定 TPM），拔走 SSD 換機無法讀取", hint: "保護工廠 20 年視覺演算法、配方與產線資料不被離職人員直接拔碟拷貝。", fix: "啟用作業系統磁碟加密並綁定 TPM，杜絕實體拔碟外洩。" }
+        ]
+      },
+      {
+        title: "防線 ② 開機第一微秒信任鏈（Boot Guard × Secure Boot）",
+        items: [
+          { id: "q3", pts: 12, label: "已啟用 Intel Boot Guard 硬體熔絲驗證 + UEFI Secure Boot（含 Anti-Rollback 防降級）", hint: "在防毒軟體醒來前 10 毫秒，直接擋下惡意 BIOS 與 Bootkit。", fix: "確認出廠 BIOS 開啟 Secure Boot 與防降級，切勿因舊驅動隨意關閉。" },
+          { id: "q4", pts: 8, label: "已鎖定 BIOS 管理員密碼，並關閉外部 USB / 網路優先開機順序", hint: "防止外包維修人員插進中毒隨身碟直接繞過作業系統。", fix: "立即設定專屬 BIOS 密碼並關閉 USB 開機選項。" }
+        ]
+      },
+      {
+        title: "防線 ③ 封殺 43 秒 SPI 銅線竊聽破鎖",
+        items: [
+          { id: "q5", pts: 15, label: "已防堵 SPI 明文竊聽（支援 SPI 匯流排加密，或無人看管機台已設 Pre-Boot PIN / USB 金鑰）", hint: "沒有此防護，台幣 120 元樹莓派探針可在 43 秒內截走 BitLocker 明文金鑰！", fix: "優先選用支援 SPI 匯流排加密之平台，或對無人值守機台加上開機前 PIN/金鑰。" },
+          { id: "q6", pts: 10, label: "已開啟 BIOS「隱藏第二層三連鎖」：機殼入侵偵測 + PCR 0/2/4/7 綁定 + 斷電封死閒置 USB/COM Port", hint: "幾乎所有工業主機板內建、零硬體成本就能讓實體防禦力翻倍！", fix: "今天進工業主機板 BIOS 直接啟用 Chassis Intrusion 與 Port Disable（0 元升級！）。" }
+        ]
+      },
+      {
+        title: "防線 ④ 歐盟 CRA 2027 大限 × IEC 62443 合規",
+        items: [
+          { id: "q7", pts: 10, label: "已廢除出廠通用預設密碼（admin/1234），落實強制改密與操作員最小權限（FR1 / FR2）", hint: "2027.12.11 歐盟 CRA 明令禁止通用預設密碼，違者無法貼 CE 標章。", fix: "全面改為一機一密或首次開機強制改密，並將產線操作員降權為非管理員。" },
+          { id: "q8", pts: 10, label: "已備齊軟體物料清單（SBOM）與 24 小時漏洞通報應變窗口（符合 2026.09.11 CRA 規定）", hint: "已售出舊機種若爆發積極利用漏洞，2026 年 9 月起已須向歐盟 ENISA 通報。", fix: "盡速建立產品 SBOM 清單與資安漏洞修補年限政策，迎戰歐洲客戶驗廠。" },
+          { id: "q9", pts: 10, label: "辦公室 IT 網路與產線 OT 網路已透過防火牆實體／VLAN 隔離，且開啟異常日誌（FR5 / FR6）", hint: "就算單台舊機台不幸中毒，絕不火燒連營癱瘓整座工廠！", fix: "先在產線邊緣加裝工業防火牆切開 IT/OT 網段，立刻擋掉 80% 橫向勒索擴散。" }
+        ]
+      }
+    ];
+
+    const root = document.getElementById("quiz-root");
+    SECTIONS.forEach(sec => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `<div class="sec-title"><span>${sec.title}</span></div>` +
+        sec.items.map(it => `
+          <label class="q-item">
+            <input type="checkbox" data-id="${it.id}" data-pts="${it.pts}" />
+            <div class="q-text">
+              <strong>${it.label}（+${it.pts} 分）</strong>
+              <span>${it.hint}</span>
+            </div>
+          </label>
+        `).join("");
+      root.appendChild(card);
+    });
+
+    const scNum = document.getElementById("sc-num");
+    const scGrade = document.getElementById("sc-grade");
+    const scBar = document.getElementById("sc-bar");
+    const scSummary = document.getElementById("sc-summary");
+    const scPrios = document.getElementById("sc-prios");
+    const commentBox = document.getElementById("comment-box");
+
+    function recalc() {
+      let total = 0;
+      const missing = [];
+      let spiSafe = false;
+      SECTIONS.forEach(s => s.items.forEach(it => {
+        const el = document.querySelector(`input[data-id="${it.id}"]`);
+        if (el.checked) {
+          total += it.pts;
+          if (it.id === "q5") spiSafe = true;
+        } else {
+          missing.push(it);
+        }
+      }));
+
+      scNum.textContent = total;
+      scBar.style.width = total + "%";
+      let gText = "", gBg = "", gFg = "#fff", sum = "";
+      if (total >= 90) {
+        gText = "🛡️ SL3 / 歐盟 CRA 戰神級"; gBg = "#15803d";
+        sum = "太強了！你的工控機從獨立硬體金庫、開機信任鏈、防 43 秒 SPI 竊聽到歐盟 2027 法規全部滴水不漏，歐美日頂級標案直接綠燈！";
+      } else if (total >= 65) {
+        gText = "🟡 SL2 合格・尚有破口需補"; gBg = "#d97706";
+        sum = "基礎資安觀念已超越 70% 工廠，但距離 2027 歐盟 CRA 大限或防物理探針攻擊還差最後關鍵幾步，優先補齊下方紅字項目！";
+      } else if (total >= 35) {
+        gText = "🟠 警戒級・易遭實體或橫向入侵"; gBg = "#ea580c";
+        sum = "你的產線目前處於半設防狀態，建議今天就先開啟零成本 BIOS 三連鎖，並在下一版規格書補齊 dTPM 2.0 與 Secure Boot！";
+      } else {
+        gText = "🚨 高風險裸奔狀態！"; gBg = "#b91c1c";
+        sum = "警報響起！這批機台一旦遭遇拔碟、中毒隨身碟或 43 秒探針攻擊幾乎無力招架，請務必立刻照下方優先順序展開防線升級！";
+      }
+      scGrade.textContent = gText;
+      scGrade.style.background = gBg;
+      scGrade.style.color = gFg;
+      scSummary.textContent = sum;
+
+      if (missing.length === 0) {
+        scPrios.innerHTML = "<li>🎉 全部 9 大項目滿分通過！記得持續追蹤 2026–2027 歐盟 CRA 細則更新。</li>";
+      } else {
+        scPrios.innerHTML = missing.slice(0, 3).map((m, idx) => `<li><strong>優先補洞 #${idx+1}：</strong>${m.fix}</li>`).join("");
+      }
+
+      const spiTag = spiSafe ? "已封殺 43 秒 SPI 破鎖" : "竟然中了 43 秒 SPI 明文破鎖陷阱😱";
+      commentBox.textContent = `🛡️ 林果大叔 EP12 實測回報：我們公司工控機 60 秒自評拿了【${total} 分｜${gText}】！（${spiTag}）回去馬上檢查看看 BIOS 隱藏三連鎖有沒有開！`;
+    }
+
+    document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener("change", recalc));
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+      recalc();
+    });
+    document.getElementById("btn-copy").addEventListener("click", async () => {
+      const btn = document.getElementById("btn-copy");
+      try {
+        await navigator.clipboard.writeText(commentBox.textContent);
+        btn.textContent = "✅ 已複製！快貼到 EP12 留言區跟大叔互動";
+        setTimeout(() => { btn.textContent = "📋 複製我的分數回 YouTube 留言區討論"; }, 2500);
+      } catch (e) {
+        btn.textContent = "請直接選取下方黃字複製";
+      }
+    });
+    recalc();
+  </script>
+</body>
+</html>
