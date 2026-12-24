@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EP16 免費工具｜工控機散熱瓦數・直接液冷 D2C 與浸沒成本試算器</title>
+<style>
+  :root {
+    --bg: #070C14; --panel: #0F1724; --panel2: #131F31; --border: rgba(148,163,184,0.18);
+    --ice: #38BDF8; --hot: #F97316; --red: #EF4444; --green: #10B981; --amber: #F59E0B;
+    --text: #F8FAFC; --muted: #94A3B8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(249,115,22,0.14), transparent 42%),
+      radial-gradient(circle at 88% 12%, rgba(56,189,248,0.15), transparent 42%),
+      linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px),
+      var(--bg);
+    background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+    color: var(--text); padding: 22px; line-height: 1.55;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .hero {
+    background: linear-gradient(135deg, rgba(15,23,36,0.96), rgba(11,22,36,0.92));
+    border: 1px solid rgba(56,189,248,0.45); border-radius: 18px; padding: 22px 26px;
+    margin-bottom: 18px; box-shadow: 0 18px 42px rgba(0,0,0,0.48);
+  }
+  .top-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; background: #FACC15; color: #070C14; font-weight: 900; font-size: 12.5px; padding: 4px 12px; border-radius: 999px; }
+  .back { color: #7DD3FC; text-decoration: none; font-size: 13px; font-weight: 700; border: 1px solid rgba(56,189,248,0.38); padding: 4px 12px; border-radius: 999px; }
+  h1 { font-size: 25px; font-weight: 800; margin-bottom: 5px; }
+  h1 .h { color: var(--hot); }
+  h1 .i { color: var(--ice); }
+  .sub { font-size: 13.5px; color: var(--muted); }
+
+  .layout { display: grid; grid-template-columns: 400px 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #CBD5E1; margin-bottom: 6px; }
+  .field label span.val { color: var(--ice); font-family: Consolas, monospace; }
+  select, input[type="range"] { width: 100%; }
+  select {
+    background: var(--panel2); color: var(--text); border: 1px solid rgba(148,163,184,0.28);
+    border-radius: 10px; padding: 10px 12px; font-size: 13.5px; font-family: inherit;
+  }
+  input[type="range"] { accent-color: var(--ice); cursor: pointer; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 640px) { .kpi-row { grid-template-columns: 1fr; } }
+  .kpi { background: var(--panel2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+  .kpi .k { font-size: 12px; color: var(--muted); }
+  .kpi .v { font-size: 22px; font-weight: 900; margin: 2px 0; font-family: Consolas, "Noto Sans TC", monospace; }
+  .kpi .v.i { color: var(--ice); }
+  .kpi .v.h { color: var(--hot); }
+  .kpi .v.g { color: var(--green); }
+  .kpi .v.r { color: var(--red); }
+  .kpi .s { font-size: 11.5px; color: var(--muted); }
+
+  .meter-box { background: #0A111C; border: 1px solid rgba(56,189,248,0.28); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+  .bar-row { margin-bottom: 12px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-hdr { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+  .track { height: 26px; background: rgba(255,255,255,0.06); border-radius: 8px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 8px; transition: width 0.25s ease; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .fill.hot { background: linear-gradient(90deg, #EA580C, #EF4444); color: #fff; }
+  .fill.ice { background: linear-gradient(90deg, #0284C7, #38BDF8); color: #04101C; }
+  .fill.green { background: linear-gradient(90deg, #059669, #10B981); color: #04130D; }
+
+  .alerts { display: flex; flex-direction: column; gap: 10px; }
+  .alert { padding: 12px 14px; border-radius: 12px; font-size: 13px; border-left: 4px solid; }
+  .alert.ok { background: rgba(16,185,129,0.12); border-color: var(--green); color: #A7F3D0; }
+  .alert.warn { background: rgba(245,158,11,0.13); border-color: var(--amber); color: #FDE68A; }
+  .alert.err { background: rgba(239,68,68,0.15); border-color: var(--red); color: #FECACA; }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { background: linear-gradient(135deg, #38BDF8, #0284C7); color: #04101C; font-weight: 800; border: none; padding: 10px 15px; border-radius: 10px; cursor: pointer; font-size: 13px; }
+  .btn.sec { background: var(--panel2); color: #E2E8F0; border: 1px solid var(--border); }
+  .btn:hover { filter: brightness(1.08); }
+  .footer-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="top-row">
+      <div class="brand">● 林果大叔 Lingo｜小白 PM 硬體課 EP16 免費工具</div>
+      <a class="back" href="index.html">← 回林果大叔免費工具箱</a>
+    </div>
+    <h1>工控機<span class="h">放棄無風扇</span>門檻與<span class="i">直接液冷 D2C × 浸沒成本</span>試算器</h1>
+    <p class="sub">免註冊、瀏覽器本地試算：輸入系統總瓦數（TDP）、工廠環溫、機箱氣流與環境汙染，一秒判斷純無風扇會不會撞 105°C 降頻牆，並即時估算 800L 單相油 vs 兩相氟化液首灌價差與四大地雷！</p>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h2>🎛️ 工廠散熱條件設定</h2>
+      <div class="field">
+        <label>1. 系統總發熱功耗 (TDP) <span class="val" id="tdpVal">250 W</span></label>
+        <input type="range" id="tdp" min="15" max="1800" value="250" step="5" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>2. 現場環境溫度 (Ambient) <span class="val" id="ambVal">55 °C</span></label>
+        <input type="range" id="amb" min="20" max="70" value="55" step="1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label>3. 機箱安裝與氣流條件</label>
+        <select id="airflow" onchange="calc()">
+          <option value="sealed" selected>🔒 密閉鐵製電控箱（0.0 m/s 零氣流）</option>
+          <option value="mild">🌬️ 開放機架微風對流（0.5 m/s 外部氣流）</option>
+          <option value="duct">🌀 獨立導風道強制風扇（≥2.0 m/s）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>4. 工廠空氣汙染等級</label>
+        <select id="env" onchange="calc()">
+          <option value="oil" selected>🏭 CNC 金屬粉塵 / 切削油霧 / 腐蝕氣體（嚴禁吸氣）</option>
+          <option value="clean">🏢 潔淨室內機房 / 一般空調產線</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>5. 浸沒式槽體容量（成本對比用） <span class="val" id="tankVal">800 L</span></label>
+        <input type="range" id="tank" min="100" max="1600" value="800" step="100" oninput="calc()">
+      </div>
+
+      <div class="btn-row">
+        <button class="btn" onclick="copyReport(this)">📋 複製 PM 散熱規格書</button>
+        <button class="btn sec" onclick="preset('trap1')">💣 重現找碴題 #1</button>
+        <button class="btn sec" onclick="preset('ai1000')">❄️ 1,000W 邊緣叢集</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="k">推薦最佳散熱層級</div>
+          <div class="v i" id="kTier">第 3 級 D2C 液冷</div>
+          <div class="s" id="kTierSub">熱阻 &lt;0.1 °C/W · 隔絕油霧</div>
+        </div>
+        <div class="kpi">
+          <div class="k">若硬用純無風扇估算結溫 Tj</div>
+          <div class="v r" id="kTj">148 °C 🚨</div>
+          <div class="s" id="kTjSub">遠超 105°C 降頻紅線！</div>
+        </div>
+        <div class="kpi">
+          <div class="k">浸沒槽首灌液體價差</div>
+          <div class="v h" id="kDiff">~$193k USD</div>
+          <div class="s" id="kDiffSub">單相油 ~$9k vs 兩相 ~$200k</div>
+        </div>
+      </div>
+
+      <div class="meter-box">
+        <h2 style="font-size:15px;margin-bottom:12px;">🌡️ 相同瓦數下各架構預估晶片結溫 Tj（安全上限 100°C）</h2>
+        <div class="bar-row">
+          <div class="bar-hdr"><span style="color:#FDBA74;">純無風扇鋁擠（自然對流 / 傳導）</span><span id="tFanlessTxt">148 °C</span></div>
+          <div class="track"><div class="fill hot" id="bFanless" style="width:95%;">嚴重過熱降頻</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-hdr"><span style="color:#7DD3FC;">直接液冷 D2C / VITA 48.4 LFT</span><span id="tD2cTxt">74 °C</span></div>
+          <div class="track"><div class="fill ice" id="bD2c" style="width:52%;">74 °C 穩定</div></div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-hdr"><span style="color:#6EE7B7;">單相合成碳氫油浸沒式（無 PFAS 風險）</span><span id="tImmTxt">68 °C</span></div>
+          <div class="track"><div class="fill green" id="bImm" style="width:46%;">68 °C 超涼</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🩺 林果大叔 PM 防雷診斷與驗收清單</h2>
+        <div class="alerts" id="alerts"></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="footer-note">《青森林果大書(Lingo)｜小白 PM 硬體課》EP16 專屬工具 · 數據基準依據 2025–2026 VITA 48.4、D2C 液冷與後 3M Novec 浸沒市場實證文獻整理。</p>
+</div>
+
+<script>
+  let reportTxt = "";
+  function preset(type) {
+    if (type === 'trap1') {
+      document.getElementById('tdp').value = 100;
+      document.getElementById('amb').value = 60;
+      document.getElementById('airflow').value = 'sealed';
+      document.getElementById('env').value = 'oil';
+    } else {
+      document.getElementById('tdp').value = 1200;
+      document.getElementById('amb').value = 45;
+      document.getElementById('airflow').value = 'sealed';
+      document.getElementById('env').value = 'oil';
+    }
+    calc();
+  }
+
+  function calc() {
+    const tdp = Number(document.getElementById('tdp').value);
+    const amb = Number(document.getElementById('amb').value);
+    const air = document.getElementById('airflow').value;
+    const env = document.getElementById('env').value;
+    const tank = Number(document.getElementById('tank').value);
+
+    document.getElementById('tdpVal').textContent = `${tdp} W`;
+    document.getElementById('ambVal').textContent = `${amb} °C`;
+    document.getElementById('tankVal').textContent = `${tank} L`;
+
+    // Effective ambient inside sealed box rises dramatically with stagnant air
+    const boxRise = air === 'sealed' ? Math.min(28, tdp * 0.14) : (air === 'mild' ? 4 : 0);
+    const effAmb = amb + boxRise;
+    // Fanless Rth (approx °C/W)
+    const rFanless = air === 'sealed' ? 0.62 : (air === 'mild' ? 0.42 : 0.25);
+    const tjFanless = Math.round(effAmb + tdp * rFanless);
+    const tjD2c = Math.round(Math.min(50, amb * 0.72 + 12) + tdp * 0.085);
+    const tjImm = Math.round(Math.min(46, amb * 0.68 + 10) + tdp * 0.045);
+
+    const singleCost = Math.round(tank * 11.5);
+    const twoPhaseCost = Math.round(tank * 250);
+    const diffCost = twoPhaseCost - singleCost;
+
+    let tier = "第 1 級：純無風扇鋁擠";
+    let tierSub = "零運動件・免保養・完全防塵";
+    let tierCls = "g";
+    if (tdp <= 65 && tjFanless <= 95) {
+      tier = "第 1 級：純無風扇鋁擠";
+      tierSub = "零運動件・最耐操省錢";
+      tierCls = "g";
+    } else if (tdp <= 220 && env === 'clean' && air !== 'sealed') {
+      tier = "第 2 級：無泵熱虹吸 / 強固風扇";
+      tierSub = "ThermoSiphon 3–5× 效率過渡";
+      tierCls = "i";
+    } else if (tdp <= 900) {
+      tier = "第 3 級：直接液冷 D2C / VITA 48.4";
+      tierSub = "熱阻 <0.1°C/W・密閉隔絕油霧";
+      tierCls = "i";
+    } else {
+      tier = "第 4 級：單相碳氫油浸沒式";
+      tierSub = "PUE 1.03–1.08・避開 PFAS 風險";
+      tierCls = "h";
+    }
+
+    const kTier = document.getElementById('kTier');
+    kTier.textContent = tier;
+    kTier.className = "v " + tierCls;
+    document.getElementById('kTierSub').textContent = tierSub;
+
+    const kTj = document.getElementById('kTj');
+    kTj.textContent = tjFanless > 100 ? `${tjFanless} °C 🚨` : `${tjFanless} °C ✅`;
+    kTj.className = "v " + (tjFanless > 100 ? "r" : (tjFanless > 88 ? "h" : "g"));
+    document.getElementById('kTjSub').textContent = tjFanless > 100
+      ? (air === 'sealed' ? `密閉鐵箱溫升 +${Math.round(boxRise)}°C，必撞 105°C 降頻！` : `超過 105°C 結溫上限，無風扇已撞牆！`)
+      : `仍在安全餘裕內，純無風扇可穩跑`;
+
+    document.getElementById('kDiff').textContent = `+$${(diffCost/1000).toFixed(0)}k USD`;
+    document.getElementById('kDiffSub').textContent = `單相油 ~$${(singleCost/1000).toFixed(1)}k vs 兩相 ~$${(twoPhaseCost/1000).toFixed(0)}k`;
+
+    const clampW = (t) => Math.min(100, Math.max(18, (t / 155) * 100));
+    document.getElementById('tFanlessTxt').textContent = `${tjFanless} °C` + (tjFanless > 100 ? "（降頻死當！）" : "（安全）");
+    document.getElementById('bFanless').style.width = clampW(tjFanless) + "%";
+    document.getElementById('bFanless').textContent = tjFanless > 100 ? `${tjFanless}°C 熱當` : `${tjFanless}°C`;
+
+    document.getElementById('tD2cTxt').textContent = `${tjD2c} °C`;
+    document.getElementById('bD2c').style.width = clampW(tjD2c) + "%";
+    document.getElementById('bD2c').textContent = `${tjD2c}°C 穩跑`;
+
+    document.getElementById('tImmTxt').textContent = `${tjImm} °C`;
+    document.getElementById('bImm').style.width = clampW(tjImm) + "%";
+    document.getElementById('bImm').textContent = `${tjImm}°C 極涼`;
+
+    const alerts = [];
+    if (air === 'sealed' && tdp >= 65) {
+      alerts.push({ cls: 'err', txt: `🚨 規格書氣流星號警報：${tdp}W 鎖進零氣流密閉鐵箱會形成悶燒鍋（內部預估升溫 +${Math.round(boxRise)}°C）！規格書寫 60°C 通常藏著「需 0.5 m/s 氣流」小字，請勿誤信純無風扇！` });
+    } else if (tjFanless <= 95) {
+      alerts.push({ cls: 'ok', txt: `✅ 無風扇安全過關：在 ${amb}°C 環溫下 ${tdp}W 系統仍在自然對流物理範圍內，優先保留無風扇最省保養成本。` });
+    }
+
+    if (env === 'oil' && tdp > 100) {
+      alerts.push({ cls: 'warn', txt: `⚠️ CNC 油霧粉塵環境警告：嚴禁使用開孔風扇直抽現場空氣（3 個月內濾網油泥堵死短路）！建議採用全密閉機箱＋直接液冷 D2C（冷熱交換移至箱外）或單相浸沒槽。` });
+    }
+
+    if (tdp >= 220) {
+      alerts.push({ cls: 'ok', txt: `💧 D2C 工業驗收三鐵律：① 無滴漏快拆 QDC（EPDM/FKM 密封圈）② PG25 丙二醇防凍液或介電 PAO（嚴禁自來水）③ 底盤漏液感測繩＋電磁切斷閥＋雙泵冗餘 MTBF。` });
+    }
+
+    alerts.push({ cls: 'warn', txt: `🛢️ 後 3M Novec (PFAS) 浸沒避坑：${tank}L 槽單相碳氫油首灌約 $${singleCost.toLocaleString()} USD（兩相氟化液約 $${twoPhaseCost.toLocaleString()} USD、貴逾 20 倍！）；泡油前務必驗證：相變片/銦箔取代矽脂、耐油鐵氟龍線、密封光模組、以及 >${Math.round(tank*1.35)} kg 地板承重！` });
+
+    document.getElementById('alerts').innerHTML = alerts.map(a => `<div class="alert ${a.cls}">${a.txt}</div>`).join('');
+
+    reportTxt = [
+      `【EP16 工控機散熱與液冷選型試算報告】`,
+      `- 條件：${tdp}W TDP · ${amb}°C 環溫 · ${document.getElementById('airflow').selectedOptions[0].text}`,
+      `- 推薦架構：${tier}（${tierSub}）`,
+      `- 預估結溫對比：純無風扇 ${tjFanless}°C vs D2C 液冷 ${tjD2c}°C vs 單相浸沒 ${tjImm}°C`,
+      `- ${tank}L 浸沒槽首灌液體估算：單相碳氫油 ~$${singleCost.toLocaleString()} vs 兩相氟化液 ~$${twoPhaseCost.toLocaleString()} USD`,
+      `（由《青森林果大書(Lingo)｜小白 PM 硬體課》EP16 免費試算器產生）`
+    ].join('\n');
+  }
+
+  function copyReport(btn) {
+    navigator.clipboard.writeText(reportTxt);
+    const old = btn.textContent;
+    btn.textContent = '✅ 已複製規格書！';
+    setTimeout(() => btn.textContent = old, 2200);
+  }
+
+  calc();
+</script>
+</body>
+</html>
