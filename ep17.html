@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EP17 免費工具｜工業級記憶體抗硫化・真 ECC 與 LPCAMM2 選型＆3 倍價差試算器</title>
+<style>
+  :root {
+    --bg: #11161D; --panel: #171E28; --panel2: #1E2734; --border: rgba(148,163,184,0.20);
+    --cyan: #5CE1E6; --amber: #FF9E3D; --yellow: #FFE066; --red: #FF3B30; --green: #10B981;
+    --text: #F8FAFC; --muted: #94A3B8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(92,225,230,0.12), transparent 42%),
+      radial-gradient(circle at 88% 12%, rgba(255,158,61,0.12), transparent 42%),
+      linear-gradient(rgba(148,163,184,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,184,0.03) 1px, transparent 1px),
+      var(--bg);
+    background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+    color: var(--text); padding: 22px; line-height: 1.55;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .hero {
+    background: linear-gradient(135deg, rgba(23,30,40,0.96), rgba(16,22,31,0.94));
+    border: 1.5px solid rgba(92,225,230,0.45); border-radius: 18px; padding: 22px 26px;
+    margin-bottom: 18px; box-shadow: 0 18px 42px rgba(0,0,0,0.48);
+  }
+  .top-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; background: #FACC15; color: #0B111A; font-weight: 900; font-size: 12.5px; padding: 4px 12px; border-radius: 999px; }
+  .back { color: #99F6E4; text-decoration: none; font-size: 13px; font-weight: 700; border: 1px solid rgba(92,225,230,0.42); padding: 4px 12px; border-radius: 999px; }
+  h1 { font-size: 25px; font-weight: 900; margin-bottom: 5px; }
+  h1 .c { color: var(--cyan); }
+  h1 .y { color: var(--yellow); }
+  .sub { font-size: 13.5px; color: var(--muted); }
+
+  .layout { display: grid; grid-template-columns: 400px 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: #CBD5E1; margin-bottom: 6px; }
+  .field label span.val { color: var(--cyan); font-family: Consolas, monospace; }
+  select, input[type="range"] { width: 100%; }
+  select {
+    background: var(--panel2); color: var(--text); border: 1px solid rgba(148,163,184,0.28);
+    border-radius: 10px; padding: 10px 12px; font-size: 13.5px; font-family: inherit;
+  }
+  input[type="range"] { accent-color: var(--cyan); cursor: pointer; }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .btn {
+    border: 1px solid rgba(92,225,230,0.45); background: rgba(92,225,230,0.14); color: #CCFBF1;
+    font-size: 12.5px; font-weight: 800; padding: 8px 12px; border-radius: 9px; cursor: pointer;
+  }
+  .btn.pri { background: linear-gradient(135deg, #5CE1E6, #06B6D4); color: #071018; border: none; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 640px) { .kpi-row { grid-template-columns: 1fr; } }
+  .kpi { background: var(--panel2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+  .kpi .k { font-size: 12px; color: var(--muted); }
+  .kpi .v { font-size: 21px; font-weight: 900; margin: 3px 0; font-family: Consolas, "Noto Sans TC", monospace; }
+  .kpi .v.c { color: var(--cyan); }
+  .kpi .v.a { color: var(--amber); }
+  .kpi .v.r { color: var(--red); }
+  .kpi .v.g { color: var(--green); }
+  .kpi .d { font-size: 11.5px; color: var(--muted); }
+
+  .armor-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (max-width: 640px) { .armor-grid { grid-template-columns: 1fr; } }
+  .arm { background: var(--panel2); border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 14px; }
+  .arm.req { border-color: var(--cyan); background: rgba(92,225,230,0.09); }
+  .arm.crit { border-color: var(--amber); background: rgba(255,158,61,0.11); }
+  .arm .t { font-size: 13.5px; font-weight: 900; display: flex; justify-content: space-between; align-items: center; }
+  .arm .p { font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 800; }
+  .p-must { background: rgba(255,59,48,0.22); color: #FCA5A5; border: 1px solid #FF3B30; }
+  .p-rec  { background: rgba(92,225,230,0.18); color: #99F6E4; border: 1px solid #5CE1E6; }
+  .p-opt  { background: rgba(148,163,184,0.16); color: #CBD5E1; border: 1px solid rgba(148,163,184,0.3); }
+  .arm .desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .alert { border-radius: 12px; padding: 12px 15px; margin-bottom: 10px; font-size: 13px; border: 1px solid; }
+  .al-red { background: rgba(255,59,48,0.12); border-color: rgba(255,59,48,0.45); color: #FECACA; }
+  .al-ok  { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.45); color: #A7F3D0; }
+
+  .bar-wrap { margin-top: 8px; }
+  .bar-row { margin-bottom: 10px; }
+  .bar-lbl { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+  .bar-bg { height: 12px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="top-row">
+      <span class="brand">● 林果大叔 Lingo｜小白 PM 硬體課 EP17 免費工具</span>
+      <a class="back" href="index.html">← 回林果大叔免費工具箱</a>
+    </div>
+    <h1>工業級記憶體<span class="c">抗硫化・真 ECC</span> 與 <span class="y">LPCAMM2 選型＆3 倍價差試算器</span></h1>
+    <p class="sub">免註冊、瀏覽器本地即時試算：輸入腐蝕氣體等級、工廠 EMI、機械震動與停線單小時損失，一秒算出該買哪幾層工業裝甲、DDR5 ODECC 會不會爆雷，以及「貴 3 倍 vs 停線虧 30 倍」真實 ROI！</p>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2>🎛️ 工廠現場與系統條件設定</h2>
+        <div class="field">
+          <label>1. 空氣腐蝕與含硫等級 (ANSI/ISA-71.04)</label>
+          <select id="sulfur">
+            <option value="G1">G1 溫和（乾淨室內空調機房 / 辦公室）</option>
+            <option value="G2">G2 中度（一般機械工廠 / 半戶外機箱）</option>
+            <option value="G3" selected>G3 嚴苛（化工廠 / 養豬場 / 溫泉 / 造紙 / 沿海）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>2. 電磁干擾與資料關鍵度 (EMI / Safety)</label>
+          <select id="emi">
+            <option value="low">低 EMI（資訊看板 / 輕量商顯）</option>
+            <option value="mid">中 EMI・超緊湊無風扇主機（支援 IBECC）</option>
+            <option value="high" selected>高 EMI・關鍵任務（醫療 / 鐵道 / 變頻產線 / 半導體）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>3. 震動強度與機箱機構限制</label>
+          <select id="vib">
+            <option value="low">靜態機櫃（低震動、標準空間）</option>
+            <option value="med">產線機台震動（需加固點膠）</option>
+            <option value="high" selected>高震動＋超薄無風扇（車載 / 機器人 / 無人載具）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>4. 最低 / 最高操作環境溫度</label>
+          <select id="temp">
+            <option value="std">0°C ~ +70°C（商規常溫）</option>
+            <option value="wide" selected>-40°C ~ +85°C（標準工規寬溫）</option>
+            <option value="ultra">-40°C ~ +95°C / +105°C（極端車載密閉箱）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>5. 單台記憶體總容量 <span class="val" id="capVal">64 GB</span></label>
+          <input type="range" id="cap" min="16" max="256" step="16" value="64" />
+        </div>
+        <div class="field">
+          <label>6. 產線單次藍屏停機損失（台幣） <span class="val" id="downVal">NT$ 250,000</span></label>
+          <input type="range" id="down" min="20000" max="1500000" step="10000" value="250000" />
+        </div>
+        <div class="btn-row">
+          <button class="btn pri" id="copySpec">📋 複製 PM 採購規格書</button>
+          <button class="btn" id="pSulfur">🧪 化工高硫場域</button>
+          <button class="btn" id="pRobot">🤖 人形機器人 / 車載</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="kpi-row">
+        <div class="kpi">
+          <div class="k">推薦最佳模組架構</div>
+          <div class="v c" id="kArch">LPCAMM2</div>
+          <div class="d" id="kArchSub">JEDEC JESD318 · 128-bit 壓接</div>
+        </div>
+        <div class="kpi">
+          <div class="k">推薦真 ECC 防護層級</div>
+          <div class="v a" id="kEcc">80-bit 側頻</div>
+          <div class="d" id="kEccSub">端到端總線 SEC-DED＋BMC 預警</div>
+        </div>
+        <div class="kpi">
+          <div class="k">工業升級價差 vs 停機損失比</div>
+          <div class="v g" id="kRoi">省 20.8×</div>
+          <div class="d" id="kRoiSub">多花 NT$ 12,000 擋下 NT$ 250,000 停線</div>
+        </div>
+      </div>
+
+      <div id="alerts"></div>
+
+      <div class="card">
+        <h2>🛡️ 工業記憶體 6 層裝甲必買清單（依您設定即時判定）</h2>
+        <div class="armor-grid" id="armorGrid"></div>
+      </div>
+
+      <div class="card">
+        <h2>📊 模組空間・功耗與總價差對比（以單台 <span id="capEcho">64</span> GB 估算）</h2>
+        <div class="bar-wrap" id="bars"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function calc() {
+  const sulfur = $("sulfur").value;
+  const emi = $("emi").value;
+  const vib = $("vib").value;
+  const temp = $("temp").value;
+  const cap = Number($("cap").value);
+  const down = Number($("down").value);
+
+  $("capVal").textContent = cap + " GB";
+  $("capEcho").textContent = cap;
+  $("downVal").textContent = "NT$ " + down.toLocaleString();
+
+  // Module architecture recommendation
+  let arch = "DDR5 Industrial UDIMM / SO-DIMM";
+  let archSub = "Prime IC + Fixed BOM 5–7 年鎖料";
+  if (vib === "high" && emi !== "high") {
+    arch = "LPCAMM2 (JESD318)";
+    archSub = "三螺絲平貼 LGA 壓接・省 64% 空間 / 60% 功耗";
+  } else if (vib === "high" && emi === "high") {
+    arch = "ECC SO-DIMM＋Side-Fill / LPCAMM2+IBECC";
+    archSub = "高震＋高 EMI：必配點膠加固或壓接＋端到端 ECC";
+  } else if (emi === "high") {
+    arch = "80-bit ECC DDR5 RDIMM / SO-DIMM";
+    archSub = "獨立 80-bit 物理校驗通道 + SPD 溫度感測";
+  }
+
+  // ECC recommendation
+  let ecc = "On-Die ECC 僅限非關鍵";
+  let eccSub = "⚠️ 僅修晶片內漏電，總線保護為 0%";
+  if (emi === "high") {
+    ecc = "80-bit 側頻 ECC";
+    eccSub = "全程主板總線 SEC-DED＋BMC 預警換料";
+  } else if (emi === "mid") {
+    ecc = "頻內 In-Band ECC (IBECC)";
+    eccSub = "免改寬總線，平台切分校驗區護總線";
+  }
+
+  // Estimated price delta (Consumer vs Industrial, TWD)
+  const consPrice = Math.round((cap / 32) * 3200);
+  let mult = 1.65;
+  if (temp === "wide") mult += 0.45;
+  if (temp === "ultra") mult += 0.85;
+  if (sulfur === "G3") mult += 0.40;
+  if (emi === "high") mult += 0.45;
+  if (vib === "high") mult += 0.35;
+  const indPrice = Math.round(consPrice * mult);
+  const delta = Math.max(1000, indPrice - consPrice);
+  const roi = (down / delta).toFixed(1);
+
+  $("kArch").textContent = arch;
+  $("kArchSub").textContent = archSub;
+  $("kEcc").textContent = ecc;
+  $("kEccSub").textContent = eccSub;
+  $("kRoi").textContent = "風險比 " + roi + "×";
+  $("kRoiSub").textContent = `升級多花 NT$ ${delta.toLocaleString()}，守住 NT$ ${down.toLocaleString()} 單次停線`;
+
+  // Live Alerts
+  const alerts = [];
+  if (sulfur === "G3") {
+    alerts.push(`<div class="alert al-red">🚨 <strong>高硫腐蝕紅燈（ISA-71.04 G3）</strong>：嚴禁只刷普通表面三防漆！冷熱循環微裂縫照樣滲入 H₂S 形成 Ag₂S 絕緣銀鬚。務必在採購規格明定 <strong>ASTM B809-95 抗硫化合金電阻</strong> 與 <strong>30μ" 厚硬金金手指</strong>！</div>`);
+  }
+  if (emi === "high") {
+    alerts.push(`<div class="alert al-red">⚡ <strong>DDR5 On-Die ECC 話術警戒</strong>：消費級 DDR5 內建 ODECC 對主板銅線上的馬達/變頻器 EMI 位元翻轉防護率為 <strong>0%</strong>！本案務必驗收 <strong>80-bit Side-Band 真側頻 ECC</strong>（獨立多焊 ECC 顆粒）並確認 OS/BMC 錯誤上報開啟。</div>`);
+  }
+  if (vib === "high") {
+    alerts.push(`<div class="alert al-ok">🔩 <strong>高震動與緊湊機箱優化</strong>：捨棄高聳直立且發熱較高的桌機 CUDIMM！優先導入 <strong>JEDEC JESD318 LPCAMM2</strong>（三螺絲均壓鎖死 LGA 針陣，體積省 64%、功耗省 60%、達 9,600 MT/s），若沿用 SO-DIMM 則必加 <strong>Side-Fill 強化點膠＋機械壓條</strong>。</div>`);
+  }
+  if (!alerts.length) {
+    alerts.push(`<div class="alert al-ok">✅ <strong>理性精省配置</strong>：乾淨低震環境免過度堆疊極端裝甲，守住 <strong>原廠 Prime IC + Fixed BOM 鎖料 + Burn-In</strong> 即可避免白片抽獎與偷偷改料！</div>`);
+  }
+  $("alerts").innerHTML = alerts.join("");
+
+  // 6 Armor Layers checklist
+  const layers = [
+    { name: "① 原廠正片 Prime IC + Fixed BOM", lvl: "must", desc: "拒用 eTT/uTT 降規白片，鎖料 5–7 年免重跑安規認證" },
+    { name: "② 寬溫篩選 + 100% Burn-In 老化", lvl: temp === "std" ? "rec" : "must", desc: temp === "ultra" ? "-40°C~+95/105°C 極端高溫老化除早夭" : "-40°C~+85°C 篩除嬰兒期早夭顆粒" },
+    { name: "③ ASTM B809 抗硫化合金電阻", lvl: sulfur === "G3" ? "must" : (sulfur === "G2" ? "rec" : "opt"), desc: "AgPd/金合金內電極，根治 H₂S 銀鬚開路" },
+    { name: "④ 30μ\" 厚硬金金手指＋鎳阻擋層", lvl: (sulfur === "G3" || vib !== "low") ? "must" : "rec", desc: "0.76μm 厚度為消費級 10 倍，抗微動磨耗與濕氣氧化" },
+    { name: "⑤ 端到端真 ECC（80-bit 側頻 / IBECC）", lvl: emi === "high" ? "must" : (emi === "mid" ? "rec" : "opt"), desc: "保護 CPU ↔ DRAM 全程銅線，破解 ODECC 0% 總線盲區" },
+    { name: "⑥ Side-Fill 點膠 / LPCAMM2 壓接", lvl: vib === "high" ? "must" : (vib === "med" ? "rec" : "opt"), desc: "鎖死 BGA 錫球或改用三螺絲平貼 LGA 抗 50G 劇震" },
+  ];
+  const tagHtml = (l) => l === "must" ? `<span class="p p-must">必買</span>` : (l === "rec" ? `<span class="p p-rec">建議</span>` : `<span class="p p-opt">可省</span>`);
+  $("armorGrid").innerHTML = layers.map(x => `
+    <div class="arm ${x.lvl === 'must' ? 'crit' : (x.lvl === 'rec' ? 'req' : '')}">
+      <div class="t"><span>${x.name}</span>${tagHtml(x.lvl)}</div>
+      <div class="desc">${x.desc}</div>
+    </div>
+  `).join("");
+
+  // Comparison Bars
+  const maxCost = Math.max(down, indPrice * 1.15);
+  $("bars").innerHTML = `
+    <div class="bar-row">
+      <div class="bar-lbl"><span>消費級無裝甲記憶體（${cap} GB 參考價）</span><strong>NT$ ${consPrice.toLocaleString()}</strong></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${Math.max(4, consPrice/maxCost*100)}%;background:#94A3B8;"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-lbl"><span>本案建議工業級裝甲記憶體（約 ${mult.toFixed(1)}× 價位）</span><strong style="color:#5CE1E6;">NT$ ${indPrice.toLocaleString()}</strong></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${Math.max(6, indPrice/maxCost*100)}%;background:linear-gradient(90deg,#06B6D4,#5CE1E6);"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-lbl"><span>產線單次因硫化/雜訊藍屏之停機損失</span><strong style="color:#FF9E3D;">NT$ ${down.toLocaleString()}</strong></div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, down/maxCost*100)}%;background:linear-gradient(90deg,#EA580C,#FF3B30);"></div></div>
+    </div>
+  `;
+
+  window.__ep17Summary = `【EP17 工業級記憶體 PM 規格建議書】
+• 現場條件：腐蝕 ${sulfur}｜EMI ${emi}｜震動 ${vib}｜溫度 ${temp}｜容量 ${cap} GB
+• 推薦架構：${arch}
+• 真 ECC 防護：${ecc}（絕不使用消費級 On-Die ECC 替代總線保護）
+• 必買裝甲：${layers.filter(l=>l.lvl==='must').map(l=>l.name).join('、')}
+• 成本對照：工業級估 NT$ ${indPrice.toLocaleString()}（比消費級多 NT$ ${delta.toLocaleString()}），可守住單次停機損失 NT$ ${down.toLocaleString()}（風險比 ${roi}×）。`;
+}
+
+["sulfur","emi","vib","temp","cap","down"].forEach(id => $(id).addEventListener("input", calc));
+$("pSulfur").addEventListener("click", () => { $("sulfur").value="G3"; $("emi").value="high"; $("vib").value="med"; $("temp").value="wide"; $("cap").value=64; $("down").value=450000; calc(); });
+$("pRobot").addEventListener("click", () => { $("sulfur").value="G2"; $("emi").value="mid"; $("vib").value="high"; $("temp").value="ultra"; $("cap").value=64; $("down").value=300000; calc(); });
+$("copySpec").addEventListener("click", () => {
+  navigator.clipboard.writeText(window.__ep17Summary || "");
+  $("copySpec").textContent = "✅ 已複製規格書！";
+  setTimeout(() => { $("copySpec").textContent = "📋 複製 PM 採購規格書"; }, 1800);
+});
+calc();
+</script>
+</body>
+</html>
