@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EP19 車載點火電源 × ISO 7637-2 百伏拋負載 × EN 50155 軌道規格模擬器｜青森林果大書</title>
+<style>
+  :root {
+    --bg: #070D14; --panel: #0F1724; --panel2: #111C2D;
+    --border: rgba(148,163,184,0.22);
+    --amber: #F59E0B; --red: #EF4444; --cyan: #38BDF8; --green: #10B981; --gold: #FACC15;
+    --text: #F8FAFC; --muted: #94A3B8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 12% 10%, rgba(245,158,11,0.14), transparent 40%),
+      radial-gradient(circle at 88% 12%, rgba(56,189,248,0.14), transparent 40%),
+      linear-gradient(rgba(56,189,248,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.03) 1px, transparent 1px),
+      var(--bg);
+    background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+    color: var(--text); padding: 22px 16px 56px; line-height: 1.55;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .back { color: #7DD3FC; text-decoration: none; font-weight: 800; font-size: 14px; padding: 7px 14px; border-radius: 999px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35); }
+  .brand { background: linear-gradient(135deg,#FACC15,#EAB308); color: #070D14; font-weight: 900; font-size: 13px; padding: 6px 14px; border-radius: 999px; }
+
+  .hero {
+    background: linear-gradient(135deg, rgba(15,23,36,0.96), rgba(10,20,36,0.94));
+    border: 1.5px solid rgba(56,189,248,0.45); border-radius: 22px; padding: 24px 28px; margin-bottom: 20px;
+  }
+  h1 { font-size: 26px; font-weight: 900; margin-bottom: 8px; }
+  h1 span { color: var(--amber); }
+  .lead { color: var(--muted); font-size: 14.5px; }
+
+  .tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .tab-btn {
+    flex: 1; min-width: 220px; padding: 13px 16px; border-radius: 14px; cursor: pointer;
+    border: 1.5px solid var(--border); background: var(--panel); color: var(--muted);
+    font-weight: 900; font-size: 15px; transition: all 0.16s ease;
+  }
+  .tab-btn.active { border-color: var(--cyan); background: rgba(56,189,248,0.15); color: #fff; box-shadow: 0 8px 24px rgba(56,189,248,0.18); }
+
+  .grid { display: grid; grid-template-columns: 1.05fr 1.15fr; gap: 18px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  .card { background: var(--panel); border: 1.5px solid var(--border); border-radius: 18px; padding: 20px 22px; }
+  .card h2 { font-size: 18px; font-weight: 900; margin-bottom: 14px; color: #E2E8F0; display: flex; align-items: center; gap: 8px; }
+
+  .ctrl { margin-bottom: 15px; }
+  .ctrl label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 800; margin-bottom: 6px; color: #CBD5E1; }
+  .ctrl label span { color: var(--gold); }
+  input[type=range] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  select {
+    width: 100%; padding: 10px 12px; border-radius: 10px; background: #09111E;
+    color: #fff; border: 1.5px solid rgba(148,163,184,0.32); font-size: 14px; font-weight: 700;
+  }
+  .tog-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: 12px; background: #0B1422; border: 1px solid var(--border);
+    margin-bottom: 10px; cursor: pointer;
+  }
+  .tog-row input { width: 20px; height: 20px; accent-color: var(--green); cursor: pointer; }
+  .tog-row b { font-size: 14px; color: #F8FAFC; }
+  .tog-row small { display: block; font-size: 12px; color: var(--muted); }
+
+  .pulse-btn {
+    width: 100%; padding: 14px; border: none; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(135deg, #F59E0B, #EF4444); color: #fff;
+    font-size: 16px; font-weight: 900; letter-spacing: 0.03em; margin-top: 6px;
+    box-shadow: 0 10px 26px rgba(239,68,68,0.35); transition: transform 0.12s;
+  }
+  .pulse-btn:active { transform: scale(0.98); }
+
+  canvas#scope {
+    width: 100%; height: 270px; background: #040914; border-radius: 14px;
+    border: 1.5px solid rgba(56,189,248,0.45); display: block; margin-bottom: 14px;
+  }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: #0A1322; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+  .kpi .k { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .kpi .v { font-size: 20px; font-weight: 900; }
+
+  .verdict {
+    padding: 14px 16px; border-radius: 14px; font-weight: 900; font-size: 15px; margin-bottom: 14px;
+    border: 1.5px solid;
+  }
+  .v-ok { background: rgba(16,185,129,0.14); border-color: #10B981; color: #6EE7B7; }
+  .v-warn { background: rgba(245,158,11,0.14); border-color: #F59E0B; color: #FDE68A; }
+  .v-bad { background: rgba(239,68,68,0.16); border-color: #EF4444; color: #FCA5A5; }
+
+  .rfq-box {
+    background: #060C18; border: 1.5px solid rgba(56,189,248,0.4); border-radius: 14px;
+    padding: 14px 16px; font-family: ui-monospace, Consolas, monospace; font-size: 13px;
+    color: #BAE6FD; white-space: pre-wrap; line-height: 1.6;
+  }
+  .copy-btn {
+    margin-top: 10px; padding: 10px 16px; border-radius: 10px; border: none; cursor: pointer;
+    background: #10B981; color: #042F2E; font-weight: 900; font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-nav">
+    <a class="back" href="index.html">← 回到林果大書免費工具箱總覽</a>
+    <span class="brand">● 小白 PM 硬體課 EP19 免費互動工具</span>
+  </div>
+
+  <div class="hero">
+    <h1>車載點火電源 × <span>ISO 7637-2 百伏拋負載</span> × EN 50155 軌道規格模擬器</h1>
+    <p class="lead">一鍵切換「商用車載（12V / 24V）」與「高鐵捷運軌道（EN 50155 110V DC）」，即時模擬冷啟動壓降、發射 +174V / +202V 拋負載突波觀察 TVS＋Surge Stopper 鉗位、實測高鐵過中性區 S2 (10ms) / S3 (20ms) 斷電續命，自動產出 PM 採購 RFQ 防雷規格書！</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tab-veh" onclick="setMode('veh')">🚛 商用車載模式（Ignition × ISO 7637-2 / 16750-2 × E-Mark）</button>
+    <button class="tab-btn" id="tab-rail" onclick="setMode('rail')">🚄 高鐵／捷運軌道模式（EN 50155 110V DC × S2/S3 × EN 45545-2）</button>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT CONTROLS -->
+    <div class="card">
+      <h2 id="ctrl-title">⚙️ 車載電氣環境與保護參數設定</h2>
+
+      <div id="veh-controls">
+        <div class="ctrl">
+          <label>車輛供電系統</label>
+          <select id="veh-sys" onchange="recalc()">
+            <option value="24" selected>24V 商用聯結車／冷鏈車／無人礦車（拋負載高達 +202V）</option>
+            <option value="12">12V 乘用車／警車／輕型無人配送車（拋負載高達 +101V）</option>
+          </select>
+        </div>
+
+        <div class="ctrl">
+          <label>拋負載突波等級（ISO 7637-2 / ISO 16750-2）</label>
+          <select id="pulse-type" onchange="recalc()">
+            <option value="5a_max" selected>ISO 16750-2 Test A（原 Pulse 5a 最嚴酷：202V / 350ms 連打 10 發）</option>
+            <option value="5a_174">ISO 7637-2 Pulse 5a 標準無保護（174V / 350ms）</option>
+            <option value="5b">Pulse 5b（發電機已有中央鉗位：約 65V）</option>
+          </select>
+        </div>
+
+        <div class="ctrl">
+          <label>智慧點火延遲開機 Delay-On（閃開冷啟動壓降）<span id="lbl-don">10 秒</span></label>
+          <input type="range" id="delay-on" min="0" max="60" value="10" oninput="recalc()" />
+        </div>
+
+        <div class="ctrl">
+          <label>熄火延遲關機 Delay-Off（寫完影像與 ACPI 軟關機）<span id="lbl-doff">3 分鐘</span></label>
+          <input type="range" id="delay-off" min="0" max="30" value="3" oninput="recalc()" />
+        </div>
+
+        <label class="tog-row">
+          <div><b>🛡️ DO-218AB 重裝大功率 TVS ＋ 主動 Surge Stopper</b><small>吸收焦耳級拋負載並以 MOSFET 線性鉗位於安全上限</small></div>
+          <input type="checkbox" id="chk-tvs" checked onchange="recalc()" />
+        </label>
+        <label class="tog-row">
+          <div><b>🔋 低壓保護切斷（Low-Voltage Cutoff）</b><small>偵測 24V&lt;23.0V 或 12V&lt;11.5V 強制斷電，保住隔天發車電瓶</small></div>
+          <input type="checkbox" id="chk-lvc" checked onchange="recalc()" />
+        </label>
+        <label class="tog-row">
+          <div><b>📜 E-Mark (UN ECE R10) 強制上路認證</b><small>通過 CISPR 25 / BCI 測試，絕不干擾卡車 ABS 與無線電</small></div>
+          <input type="checkbox" id="chk-emark" checked onchange="recalc()" />
+        </label>
+
+        <button class="pulse-btn" onclick="triggerEvent()">⚡ 一鍵發射冷啟動壓降 ＋ 202V 拋負載突波實測！</button>
+      </div>
+
+      <div id="rail-controls" style="display:none;">
+        <div class="ctrl">
+          <label>軌道標準標稱供電母線（EN 50155:2021）</label>
+          <select id="rail-v" onchange="recalc()">
+            <option value="110" selected>110V DC 高鐵／城際列車（連續 77–137.5V · 瞬態 66–154V）</option>
+            <option value="72">72V DC 區域鐵路／機車頭（連續 50.4–90V · 瞬態 43.2–100.8V）</option>
+            <option value="24">24V DC 輕軌／捷運輔助電源（連續 16.8–30V · 瞬態 14.4–33.6V）</option>
+          </select>
+        </div>
+
+        <div class="ctrl">
+          <label>集電弓過中性區斷電時長實測<span id="lbl-outage">18 ms</span></label>
+          <input type="range" id="outage-ms" min="0" max="25" value="18" oninput="recalc()" />
+        </div>
+
+        <div class="ctrl">
+          <label>EN 50155 斷電維持等級（Hold-Up Class）</label>
+          <select id="rail-class" onchange="recalc()">
+            <option value="S3" selected>Class S3（最高規：滿載超級電容撐住 20 ms 零中斷）</option>
+            <option value="S2">Class S2（主流標準：大容量寬溫電容撐住 10 ms）</option>
+            <option value="S1">Class S1（無斷電維持能力：0 ms，跳電即重開）</option>
+          </select>
+        </div>
+
+        <label class="tog-row">
+          <div><b>⚡ 1.5kV–3kV DC 高壓電氣隔離（Galvanic Isolation）</b><small>物理隔離高壓車殼地迴路雜訊，保護內部 CPU 主板</small></div>
+          <input type="checkbox" id="chk-iso" checked onchange="recalc()" />
+        </label>
+        <label class="tog-row">
+          <div><b>🔩 全機 M12 螺紋鎖固接頭 ＋ EN 61373 抗震衝擊</b><small>杜絕 RJ45/端子排鬆脫，通過列車 20 年震動模擬</small></div>
+          <input type="checkbox" id="chk-m12" checked onchange="recalc()" />
+        </label>
+        <label class="tog-row">
+          <div><b>🔥 EN 45545-2 HL2/HL3 防火低煙無毒 ＋ EN 50121-3-2</b><small>隧道起火零毒煙（LSZH）＋ 扛住萬安培牽引馬達電磁風暴</small></div>
+          <input type="checkbox" id="chk-fire" checked onchange="recalc()" />
+        </label>
+
+        <button class="pulse-btn" onclick="triggerEvent()">🚄 模擬列車 300km/h 衝過中性區瞬間斷電實測！</button>
+      </div>
+    </div>
+
+    <!-- RIGHT OSCILLOSCOPE & RFQ -->
+    <div class="card">
+      <h2>📈 即時電源波形示波器與系統存活判定</h2>
+      <canvas id="scope" width="620" height="270"></canvas>
+
+      <div id="verdict-box" class="verdict v-ok">✅ 安全過關！系統於冷啟動壓降與 +202V 拋負載下穩定鉗位零損毀</div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="k" id="k1-lbl">輸入原始尖峰電壓</div><div class="v" id="k1-val" style="color:#F87171;">+202 V</div></div>
+        <div class="kpi"><div class="k" id="k2-lbl">鉗位後進板電壓</div><div class="v" id="k2-val" style="color:#34D399;">≤ 36 V</div></div>
+        <div class="kpi"><div class="k" id="k3-lbl">冷啟動／波動下限</div><div class="v" id="k3-val" style="color:#38BDF8;">9V 穩壓通過</div></div>
+        <div class="kpi"><div class="k" id="k4-lbl">電瓶／續命防護</div><div class="v" id="k4-val" style="color:#FACC15;">23.0V 斷電守護</div></div>
+      </div>
+
+      <h2 style="margin-top:6px;">📋 一鍵複製 PM 採購 RFQ 防雷規格條文</h2>
+      <div class="rfq-box" id="rfq-out"></div>
+      <button class="copy-btn" onclick="copyRFQ()">📋 複製這段規格條文貼進 RFQ / 會議紀錄</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let mode = "veh";
+  let animPhase = 1.0;
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById("tab-veh").classList.toggle("active", m === "veh");
+    document.getElementById("tab-rail").classList.toggle("active", m === "rail");
+    document.getElementById("veh-controls").style.display = m === "veh" ? "block" : "none";
+    document.getElementById("rail-controls").style.display = m === "rail" ? "block" : "none";
+    document.getElementById("ctrl-title").textContent = m === "veh"
+      ? "⚙️ 車載電氣環境與保護參數設定"
+      : "🚄 高鐵／捷運軌道 EN 50155 參數設定";
+    triggerEvent();
+  }
+
+  function triggerEvent() {
+    animPhase = 0.0;
+    recalc();
+  }
+
+  function getState() {
+    if (mode === "veh") {
+      const sysV = parseInt(document.getElementById("veh-sys").value, 10);
+      const pt = document.getElementById("pulse-type").value;
+      const dOn = parseInt(document.getElementById("delay-on").value, 10);
+      const dOff = parseInt(document.getElementById("delay-off").value, 10);
+      const hasTVS = document.getElementById("chk-tvs").checked;
+      const hasLVC = document.getElementById("chk-lvc").checked;
+      const hasEmark = document.getElementById("chk-emark").checked;
+
+      let peakV = sysV === 24 ? (pt === "5a_max" ? 202 : (pt === "5a_174" ? 174 : 65))
+                              : (pt === "5a_max" ? 101 : (pt === "5a_174" ? 87 : 38));
+      const clampV = hasTVS ? (sysV === 24 ? 36 : 24) : peakV;
+      const lvcV = sysV === 24 ? "23.0V" : "11.5V";
+      const crankV = sysV === 24 ? "10V" : "6V";
+      const survived = hasTVS && dOn >= 5 && dOff >= 1 && hasLVC && hasEmark;
+      return { sysV, pt, dOn, dOff, hasTVS, hasLVC, hasEmark, peakV, clampV, lvcV, crankV, survived };
+    } else {
+      const nomV = parseInt(document.getElementById("rail-v").value, 10);
+      const outMs = parseInt(document.getElementById("outage-ms").value, 10);
+      const cls = document.getElementById("rail-class").value;
+      const hasIso = document.getElementById("chk-iso").checked;
+      const hasM12 = document.getElementById("chk-m12").checked;
+      const hasFire = document.getElementById("chk-fire").checked;
+      const capMs = cls === "S3" ? 20 : (cls === "S2" ? 10 : 0);
+      const contMin = (nomV * 0.7).toFixed(1), contMax = (nomV * 1.25).toFixed(1);
+      const trMin = (nomV * 0.6).toFixed(1), trMax = (nomV * 1.4).toFixed(1);
+      const survived = (outMs <= capMs) && hasIso && hasM12 && hasFire;
+      return { nomV, outMs, cls, capMs, hasIso, hasM12, hasFire, contMin, contMax, trMin, trMax, survived };
+    }
+  }
+
+  function recalc() {
+    const s = getState();
+    const vb = document.getElementById("verdict-box");
+    const rfq = document.getElementById("rfq-out");
+
+    if (mode === "veh") {
+      document.getElementById("lbl-don").textContent = s.dOn + " 秒";
+      document.getElementById("lbl-doff").textContent = s.dOff + " 分鐘";
+      document.getElementById("k1-lbl").textContent = "原始拋負載尖峰（350ms）";
+      document.getElementById("k1-val").textContent = "+" + s.peakV + " V";
+      document.getElementById("k2-lbl").textContent = "進入主板實際電壓";
+      document.getElementById("k2-val").textContent = s.hasTVS ? "≤ " + s.clampV + " V（安全鉗位）" : "+" + s.peakV + " V（燒板！）";
+      document.getElementById("k2-val").style.color = s.hasTVS ? "#34D399" : "#EF4444";
+      document.getElementById("k3-lbl").textContent = "冷啟動壓降防護";
+      document.getElementById("k3-val").textContent = s.dOn >= 5 ? "Delay-On " + s.dOn + "s 避開 " + s.crankV : "⚠ 0s 直衝壓降恐重開";
+      document.getElementById("k4-lbl").textContent = "電瓶防虧電保護";
+      document.getElementById("k4-val").textContent = s.hasLVC ? "低於 " + s.lvcV + " 自動斷電" : "⚠ 恐吃乾電瓶發不動";
+
+      if (!s.hasTVS) {
+        vb.className = "verdict v-bad";
+        vb.textContent = `🔥 致命風險！無重裝 TVS＋Surge Stopper，+${s.peakV}V / 350ms 拋負載直接將主板燒成焦炭！`;
+      } else if (!s.survived) {
+        vb.className = "verdict v-warn";
+        vb.textContent = "⚠️ 部分缺口：請補齊 Delay-On ≥5s、Delay-Off 軟關機、低壓斷電保護與 E-Mark ECE R10！";
+      } else {
+        vb.className = "verdict v-ok";
+        vb.textContent = `✅ 完美過關！智慧點火避開 ${s.crankV} 冷啟動壓降，DO-218AB TVS＋Surge Stopper 將 +${s.peakV}V 穩壓鉗位至 ≤${s.clampV}V！`;
+      }
+
+      rfq.textContent =
+`[EP19 車載工控機電源與認證採購規格條文]
+1. 輸入電源：支援 ${s.sysV}V 車用電瓶系統（9–36V / 9–48V 寬壓 Buck-Boost 穩壓輸入）。
+2. 智慧點火（Smart Ignition）：內建獨立 MCU 支援 ACC 訊號控制，Delay-On=${s.dOn}s 閃避冷啟動壓降、Delay-Off=${s.dOff}min 執行 ACPI 軟關機，並具備低壓保護（<${s.lvcV} 強制切斷保電瓶）。
+3. 拋負載突波防護：須通過 ISO 7637-2 Pulse 5a / ISO 16750-2 Test A（+${s.peakV}V, td=350ms, 連打 10 發），前端配置 DO-218AB 大功率 TVS ＋ 主動 Surge Stopper 鉗位至 ≤${s.clampV}V。
+4. 法規認證：必備有效 E-Mark (UN ECE R10) 車載 EMC 證書（含 CISPR 25 與 BCI 抗干擾）。`;
+    } else {
+      document.getElementById("lbl-outage").textContent = s.outMs + " ms";
+      document.getElementById("k1-lbl").textContent = "EN 50155 連續 / 瞬態寬壓";
+      document.getElementById("k1-val").textContent = `${s.contMin}–${s.contMax}V`;
+      document.getElementById("k2-lbl").textContent = "斷電續命實測";
+      const okHold = s.outMs <= s.capMs;
+      document.getElementById("k2-val").textContent = okHold ? `${s.cls} 撐住 ${s.outMs}ms ✅` : `撐不過 ${s.outMs}ms（黑屏！）`;
+      document.getElementById("k2-val").style.color = okHold ? "#34D399" : "#EF4444";
+      document.getElementById("k3-lbl").textContent = "高壓電氣隔離";
+      document.getElementById("k3-val").textContent = s.hasIso ? "1.5kV–3kV DC 物理隔離" : "⚠ 無隔離恐遭雜訊貫穿";
+      document.getElementById("k4-lbl").textContent = "機械防震＋防火標準";
+      document.getElementById("k4-val").textContent = (s.hasM12 && s.hasFire) ? "M12＋61373＋45545 HL3" : "⚠ 缺少軌道關鍵認證";
+
+      if (s.outMs > s.capMs) {
+        vb.className = "verdict v-bad";
+        vb.textContent = `💥 過中性區當機！斷電 ${s.outMs}ms 超過 ${s.cls} (${s.capMs}ms) 續命上限，請立即升級至 Class S3 (20ms)！`;
+      } else if (!s.survived) {
+        vb.className = "verdict v-warn";
+        vb.textContent = "⚠️ 軌道標案紅線未達標：請補齊 1.5–3kV 隔離、M12 鎖固 (EN 61373) 與 EN 45545-2 防火無毒！";
+      } else {
+        vb.className = "verdict v-ok";
+        vb.textContent = `✅ 高鐵／捷運滿分過關！${s.nomV}V DC 隔離寬壓＋${s.cls} 超級電容穩撐 ${s.outMs}ms 零中斷＋全套軌道認證齊備！`;
+      }
+
+      rfq.textContent =
+`[EP19 高鐵／捷運軌道工控機 EN 50155:2021 採購規格條文]
+1. 軌道供電與隔離：符合 EN 50155:2021 標稱 ${s.nomV}V DC（連續 ${s.contMin}–${s.contMax}V，瞬態 0.6×–1.4× ${s.trMin}–${s.trMax}V），內建 ≥1.5kV–3kV DC 電源電氣隔離（Galvanic Isolation）。
+2. 過中性區斷電維持：須符合 Class ${s.cls}（滿載撐住 ${s.capMs} ms 零重開機，搭配寬溫 105°C 儲能／超級電容組）與 C1/C2 切換規範。
+3. 軌道全家桶認證：通過 EN 50121-3-2 軌道 EMC、EN 61373 Cat.1 Class B 抗震衝擊（全面採用金屬螺紋鎖固 M12 接頭）及 EN 45545-2 HL2/HL3 低煙無鹵防火認證。`;
+    }
+  }
+
+  function copyRFQ() {
+    navigator.clipboard.writeText(document.getElementById("rfq-out").textContent);
+    const btn = document.querySelector(".copy-btn");
+    btn.textContent = "✅ 已複製！直接貼給供應商或放進規格書";
+    setTimeout(() => btn.textContent = "📋 複製這段規格條文貼進 RFQ / 會議紀錄", 2200);
+  }
+
+  const canvas = document.getElementById("scope");
+  const ctx = canvas.getContext("2d");
+
+  function drawScope() {
+    animPhase = Math.min(1.0, animPhase + 0.022);
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "#040914"; ctx.fillRect(0, 0, W, H);
+
+    // Grid
+    ctx.strokeStyle = "rgba(56,189,248,0.10)"; ctx.lineWidth = 1;
+    for (let i = 1; i < 6; i++) {
+      ctx.beginPath(); ctx.moveTo(0, (H / 6) * i); ctx.lineTo(W, (H / 6) * i); ctx.stroke();
+    }
+    for (let i = 1; i < 10; i++) {
+      ctx.beginPath(); ctx.moveTo((W / 10) * i, 0); ctx.lineTo((W / 10) * i, H); ctx.stroke();
+    }
+
+    const s = getState();
+    const maxX = Math.floor(W * animPhase);
+
+    if (mode === "veh") {
+      // Safe ceiling line
+      const yCeil = H - (s.sysV === 24 ? 54 : 46);
+      ctx.strokeStyle = "#FACC15"; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(0, yCeil); ctx.lineTo(W, yCeil); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#FACC15"; ctx.font = "bold 12px Inter, sans-serif";
+      ctx.fillText(`SAFE CLAMP CEILING (≤${s.sysV===24?36:24}V)`, 10, yCeil - 6);
+
+      // Raw unfiltered Load Dump waveform (red dashed)
+      ctx.beginPath(); ctx.strokeStyle = "rgba(239,68,68,0.85)"; ctx.lineWidth = 2.5;
+      for (let x = 0; x <= maxX; x += 3) {
+        const u = x / W;
+        let v = s.sysV;
+        if (u > 0.12 && u < 0.28) v = s.sysV * (0.42 + 0.12 * Math.sin((u - 0.12) * 90)); // Cold crank dip
+        else if (u >= 0.42 && u < 0.86) {
+          const d = u - 0.42;
+          v = d < 0.03 ? s.sysV + (s.peakV - s.sysV) * (d / 0.03)
+                       : s.sysV + (s.peakV - s.sysV) * Math.exp(-(d - 0.03) * 6.5);
+        }
+        const y = H - 22 - (v / 220) * (H - 46);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Protected clamped output waveform (emerald)
+      ctx.beginPath(); ctx.strokeStyle = s.hasTVS ? "#34D399" : "#EF4444"; ctx.lineWidth = 3.5;
+      for (let x = 0; x <= maxX; x += 3) {
+        const u = x / W;
+        let v = s.sysV;
+        if (u > 0.12 && u < 0.28) v = s.dOn >= 5 ? s.sysV : s.sysV * 0.42;
+        else if (u >= 0.42 && u < 0.86) {
+          const d = u - 0.42;
+          const rawV = d < 0.03 ? s.sysV + (s.peakV - s.sysV) * (d / 0.03)
+                                : s.sysV + (s.peakV - s.sysV) * Math.exp(-(d - 0.03) * 6.5);
+          v = s.hasTVS ? Math.min(s.clampV, rawV) : rawV;
+        }
+        const y = H - 22 - (v / 220) * (H - 46);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = "#FCA5A5"; ctx.font = "bold 12px sans-serif";
+      ctx.fillText(`紅線：原始冷啟動壓降 + 拋負載 (+${s.peakV}V / 350ms)`, 10, 20);
+      ctx.fillStyle = s.hasTVS ? "#6EE7B7" : "#EF4444";
+      ctx.fillText(s.hasTVS ? `綠線：DO-218AB TVS + Surge Stopper 穩壓鉗位輸出 (≤${s.clampV}V)` : "無防護：主板遭受百伏直擊燒毀！", 10, 38);
+    } else {
+      // Railway EN 50155 Neutral Section Dropout & Supercap Ride-Through
+      const dropW = (s.outMs / 35) * 0.55;
+      const capW = (s.capMs / 35) * 0.55;
+      // Input catenary 110V DC drops to 0V during neutral section
+      ctx.beginPath(); ctx.strokeStyle = "#F59E0B"; ctx.lineWidth = 2.5;
+      for (let x = 0; x <= maxX; x += 3) {
+        const u = x / W;
+        const inDrop = (u >= 0.28 && u <= 0.28 + dropW);
+        const v = inDrop ? 0 : s.nomV + Math.sin(u * 40) * (s.nomV * 0.08);
+        const y = H - 28 - (v / (s.nomV * 1.5)) * (H - 64);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Internal regulated CPU rail supported by Supercaps (S2=10ms / S3=20ms)
+      const okHold = s.outMs <= s.capMs;
+      ctx.beginPath(); ctx.strokeStyle = okHold ? "#34D399" : "#EF4444"; ctx.lineWidth = 3.5;
+      for (let x = 0; x <= maxX; x += 3) {
+        const u = x / W;
+        let rail = 1.0;
+        if (u >= 0.28 && u <= 0.28 + dropW) {
+          const el = u - 0.28;
+          if (el > capW) rail = 0.0;
+          else rail = 1.0 - (el / Math.max(0.001, capW)) * 0.14;
+        }
+        const y = H - 28 - (rail * s.nomV * 0.92 / (s.nomV * 1.5)) * (H - 64);
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#FDE68A"; ctx.font = "bold 12px sans-serif";
+      ctx.fillText(`橘線：高鐵過中性區 ${s.nomV}V DC 瞬間掉零（斷電 ${s.outMs}ms）`, 10, 20);
+      ctx.fillStyle = okHold ? "#6EE7B7" : "#FCA5A5";
+      ctx.fillText(okHold ? `綠線：Class ${s.cls} 超級電容毫秒續命，CPU 零中斷通過！` : `紅線：斷電 ${s.outMs}ms 超過 ${s.cls} (${s.capMs}ms) → 系統黑屏重開！`, 10, 38);
+    }
+
+    requestAnimationFrame(drawScope);
+  }
+
+  recalc();
+  requestAnimationFrame(drawScope);
+</script>
+</body>
+</html>
